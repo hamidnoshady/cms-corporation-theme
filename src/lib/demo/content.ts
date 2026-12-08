@@ -1,26 +1,39 @@
 import type {
   Block,
+  CategoryDoc,
+  CommentDoc,
+  ContentEntryDoc,
+  ContentTypeDef,
   FormDoc,
   LinkData,
   Locale,
+  NavTreeItem,
   PageDoc,
   RichText,
   SiteDescriptor,
   Snapshot,
   SlotKey,
 } from '../cms/types';
+
 /** Tenant sample content, never a fallback for a broken/missing CMS page. */
 const text = (value: string, type = 'paragraph', tag?: string) => ({
   type,
   ...(tag ? { tag } : {}),
   children: [{ type: 'text', text: value }],
 });
+
 export const rich = (title: string, body?: string, tag = 'h2'): RichText => ({
   root: { type: 'root', children: [text(title, 'heading', tag), ...(body ? [text(body)] : [])] },
 });
+
+const bodyRich = (...paragraphs: string[]): RichText => ({
+  root: { type: 'root', children: paragraphs.map((p) => text(p)) },
+});
+
 const link = (label: string, url: string, appearance: 'default' | 'outline' = 'default') => ({
   link: { type: 'custom', label, url, appearance } satisfies LinkData,
 });
+
 const pos = {
   id: 'sample-pos',
   url: '/demo/pos-reference.webp',
@@ -28,6 +41,7 @@ const pos = {
   height: 1000,
   alt: 'Biza Miz POS product reference with a sample café menu; not a live sales report.',
 };
+
 const orders = {
   id: 'sample-orders',
   url: '/demo/orders-reference.webp',
@@ -35,9 +49,65 @@ const orders = {
   height: 900,
   alt: 'Biza Miz order queue reference in an empty sample workspace.',
 };
+
+export function demoComments(locale: Locale): CommentDoc[] {
+  const fa = locale === 'fa';
+  return [
+    {
+      id: 'sample-comment-1',
+      authorName: fa ? 'تیم محصول (نمونه)' : 'Product Team (Sample)',
+      commentType: 'comment',
+      status: 'approved',
+      submittedAt: '2026-10-18T09:30:00.000Z',
+      targetCollection: 'posts',
+      targetPost: 'sample-post-workflow',
+      body: bodyRich(
+        fa
+          ? 'این دیدگاه نمونه نحوهٔ نمایش دیدگاه‌های تأییدشدهٔ CMS را نشان می‌دهد و نظر واقعی مشتری نیست.'
+          : 'This sample comment demonstrates how CMS-approved comments render; it is not a customer endorsement.',
+      ),
+    },
+  ];
+}
+
+export function demoContentEntries(locale: Locale): ContentEntryDoc[] {
+  const fa = locale === 'fa';
+  const tx = (f: string, e: string) => (fa ? f : e);
+  return [
+    {
+      id: 'sample-guide-1',
+      contentType: 'sample-type-guides',
+      title: tx('چک‌لیست آماده‌سازی منو و چاپگر پیش از دمو', 'Pre-demo menu and printer checklist'),
+      slug: 'pre-demo-checklist',
+      status: 'published',
+      publishedAt: '2026-10-12T08:00:00.000Z',
+      excerpt: tx(
+        'مواردی که بهتر است پیش از جلسهٔ دمو آماده کنید تا جریان سفارش و رسید روی دستگاه واقعی شما بررسی شود.',
+        'What to prepare before your walkthrough so menu, orders, and receipts can be verified on your own hardware.',
+      ),
+      heroImage: orders,
+      body: bodyRich(
+        tx(
+          'پیش از جلسهٔ دمو، فهرست دسته‌بندی‌های منو، تعداد میزها و مدل چاپگر حرارتی خود را یادداشت کنید تا تیم فروش سناریوی دقیق کسب‌وکار شما را مرور کند.',
+          'Before your demo session, note your menu categories, table count, and thermal printer model so the walkthrough reflects your actual operation.',
+        ),
+        tx(
+          'این مدخل برای نمایش پشتیبانی پوسته از انواع محتوای سفارشی (Content Types) در CMS قرار داده شده است.',
+          'This sample entry demonstrates Apex support for Eshobe CMS custom content types and typed field schemas.',
+        ),
+      ),
+      fieldValues: {
+        audience: tx('مدیران رستوران و کافه', 'Restaurant & café operators'),
+        duration: tx('۱۵ دقیقه آماده‌سازی', '15 min preparation'),
+      },
+    },
+  ];
+}
+
 export function demoSnapshot(locale: Locale): Snapshot {
   const fa = locale === 'fa';
   const tx = (f: string, e: string) => (fa ? f : e);
+
   const site: SiteDescriptor = {
     contractVersion: 1,
     domain: 'localhost:3000',
@@ -67,9 +137,21 @@ export function demoSnapshot(locale: Locale): Snapshot {
       displayName: tx('بیزامیز', 'Biza Miz'),
       tagline: tx('ابزارهای روزمره، برای مهمان‌نوازی بهتر.', 'Everyday tools. Better hospitality.'),
     },
+    menus: {
+      items: [],
+      locations: ['header', 'footer'],
+    },
     themeRuntime: {
       theme: { key: 'apex' },
+      settingsVersion: 1,
       settings: {
+        displaySize: { desktop: 72, tablet: 52, mobile: 38, unit: 'px' },
+        headingSize: { desktop: 34, tablet: 28, mobile: 24, unit: 'px' },
+        bodySize: { desktop: 16, tablet: 16, mobile: 15, unit: 'px' },
+        navSize: { desktop: 14, tablet: 14, mobile: 15, unit: 'px' },
+        enableAnimations: true,
+        introAnimation: true,
+        showSectionNumbers: true,
         ctaPrimaryLabelFa: 'شروع با یک دمو',
         ctaPrimaryLabelEn: 'Get started',
         ctaPrimaryHref: '/demo',
@@ -89,13 +171,120 @@ export function demoSnapshot(locale: Locale): Snapshot {
           'From the first order to closing time. Start a conversation about the right fit for your venue.',
       },
       bindings: Object.fromEntries(
-        ['home', 'features', 'restaurants', 'pricing', 'demo', 'privacy'].map((key) => [
+        ['home', 'about', 'features', 'restaurants', 'pricing', 'demo', 'privacy'].map((key) => [
           key,
           { id: `sample-${key}`, type: 'page', slug: key },
         ]),
       ),
     },
   };
+
+  const categories: CategoryDoc[] = [
+    {
+      id: 'sample-cat-workflow',
+      title: tx('جریان کار صندوق', 'POS Workflows'),
+      slug: 'pos-workflows',
+      description: tx('راهنماهای عملی برای سفارش‌گیری و شیفت', 'Practical guides for orders and shifts'),
+    },
+    {
+      id: 'sample-cat-setup',
+      title: tx('راه‌اندازی و سخت‌افزار', 'Setup & Hardware'),
+      slug: 'setup-hardware',
+      description: tx('نکات بررسی چاپگر، شبکه و منو', 'Tips for printers, connectivity, and menus'),
+    },
+  ];
+
+  const posts: PageDoc[] = [
+    {
+      id: 'sample-post-workflow',
+      slug: 'shift-closing-workflow',
+      title: tx('چطور گزارش پایان شیفت را شفاف نگه داریم', 'Keeping shift closing reports clear'),
+      _status: 'published',
+      publishedAt: '2026-10-15T10:00:00.000Z',
+      updatedAt: '2026-10-16T10:00:00.000Z',
+      categories: [categories[0]],
+      meta: {
+        title: tx('چطور گزارش پایان شیفت را شفاف نگه داریم', 'Keeping shift closing reports clear'),
+        description: tx(
+          'مرور مراحل ثبت سفارش، تسویه و تطبیق صندوق در پایان هر شیفت رستوران یا کافه (محتوای نمونه).',
+          'A walkthrough of order logging, settlement, and register reconciliation at closing time (sample post).',
+        ),
+        image: pos,
+      },
+      hero: {
+        type: 'lowImpact',
+        richText: rich(
+          tx('چطور گزارش پایان شیفت را شفاف نگه داریم', 'Keeping shift closing reports clear'),
+          tx(
+            'محتوای نمونهٔ وبلاگ برای نمایش یکپارچگی کامل با مجموعهٔ Posts و دیدگاه‌های CMS.',
+            'Sample blog article demonstrating full Eshobe CMS posts, categories, and approved comments integration.',
+          ),
+          'h1',
+        ),
+      },
+      content: bodyRich(
+        tx(
+          'در پایان یک شیفت شلوغ، شفافیت بین سفارش‌های ثبت‌شده، پرداخت‌های کارت‌خوان و مبالغ نقدی به مدیر مجموعه کمک می‌کند تصمیم‌های دقیق‌تری بگیرد.',
+          'At the end of a busy shift, clarity between recorded orders, terminal payments, and cash receipts helps venue managers close out confidently.',
+        ),
+        tx(
+          'در جلسهٔ دمو می‌توانید ساختار گزارش‌های روزانه و تفکیک شیفت‌ها را دقیقاً متناسب با روال فعلی مجموعهٔ خود بررسی کنید.',
+          'During a guided demo you can walk through daily reporting and shift breakdowns around your venue’s exact routine.',
+        ),
+      ),
+    },
+    {
+      id: 'sample-post-hardware',
+      slug: 'checking-printers-before-launch',
+      title: tx('بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق', 'Testing printers and network before launch'),
+      _status: 'published',
+      publishedAt: '2026-10-08T12:00:00.000Z',
+      updatedAt: '2026-10-08T12:00:00.000Z',
+      categories: [categories[1]],
+      meta: {
+        title: tx('بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق', 'Testing printers and network before launch'),
+        description: tx(
+          'چرا آزمون عملی چاپگر فیش‌زن و اتصال اینترنت پیش از شروع رسمی اهمیت دارد (محتوای نمونه).',
+          'Why practical testing of receipt printers and connectivity before going live saves time on opening day (sample post).',
+        ),
+        image: orders,
+      },
+      hero: {
+        type: 'lowImpact',
+        richText: rich(
+          tx('بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق', 'Testing printers and network before launch'),
+          tx(
+            'محتوای نمونهٔ وبلاگ برای نمایش فیلتر دسته‌بندی و جستجو در CMS.',
+            'Sample article demonstrating CMS category filtering and search indexing.',
+          ),
+          'h1',
+        ),
+      },
+      content: bodyRich(
+        tx(
+          'پیش از آغاز سرویس رسمی، بهتر است یک سفارش آزمایشی را از ثبت روی تبلت یا رایانه تا چاپ فیش آشپزخانه و صندوق امتحان کنید.',
+          'Before opening service, run an end-to-end test order from counter entry to kitchen ticket and customer receipt.',
+        ),
+      ),
+    },
+  ];
+
+  const contentTypes: ContentTypeDef[] = [
+    {
+      id: 'sample-type-guides',
+      key: 'guides',
+      singularLabel: tx('راهنما', 'Guide'),
+      pluralLabel: tx('راهنماهای راه‌اندازی', 'Launch Guides'),
+      archiveSlug: 'guides',
+      hasArchive: true,
+      permalinkTemplate: '/{archive}/{slug}',
+      fieldSchema: [
+        { key: 'audience', label: tx('مخاطب', 'Audience'), fieldType: 'text' },
+        { key: 'duration', label: tx('زمان مطالعه', 'Prep time'), fieldType: 'text' },
+      ],
+    },
+  ];
+
   const featureItems = [
     {
       title: tx('منوی شما، نقطهٔ شروع', 'Start with your menu'),
@@ -126,6 +315,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
       ),
     },
   ];
+
   const workflow: Block = {
     blockType: 'features',
     heading: tx('از اولین سفارش تا پایان شیفت.', 'From the first order to closing time.'),
@@ -136,6 +326,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
     columns: '4',
     items: featureItems,
   };
+
   const faq: Block = {
     blockType: 'faq',
     heading: tx('پیش از شروع، بدانید.', 'A few things before you start.'),
@@ -176,6 +367,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
       },
     ],
   };
+
   const cta: Block = {
     blockType: 'cta',
     richText: rich(
@@ -187,6 +379,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
     ),
     links: [link(tx('درخواست دموی اختصاصی', 'Request a guided demo'), '/demo')],
   };
+
   const pricingIntro: Block = {
     blockType: 'content',
     columns: [
@@ -214,6 +407,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
       },
     ],
   };
+
   const industries: Block = {
     blockType: 'content',
     columns: [
@@ -243,6 +437,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
       },
     ],
   };
+
   const page = (
     key: SlotKey,
     title: string,
@@ -274,6 +469,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
     },
     layout,
   });
+
   const pages: Snapshot['pages'] = {
     home: page(
       'home',
@@ -285,6 +481,32 @@ export function demoSnapshot(locale: Locale): Snapshot {
       [workflow, industries, pricingIntro, faq, cta],
       tx('سرویس بهتر.\nاز اولین سفارش.', 'Better service.\nFrom the first order.'),
       true,
+    ),
+    about: page(
+      'about',
+      tx('درباره ما', 'About us'),
+      tx(
+        'رویکردی شفاف برای ابزارهای روزمرهٔ رستوران‌ها و کافه‌ها.',
+        'A transparent approach to everyday hospitality software.',
+      ),
+      [
+        {
+          blockType: 'content',
+          columns: [
+            {
+              size: 'twoThirds',
+              richText: rich(
+                tx('طراحی‌شده برای آرامش در شلوغ‌ترین ساعت‌ها.', 'Built for calm during peak hours.'),
+                tx(
+                  'محتوای این صفحه از طریق CMS قابل ویرایش و اتصال به اسلات about است تا کسب‌وکارها داستان، تیم و ارزش‌های خود را منتشر کنند.',
+                  'This page binds to the optional about slot in Eshobe CMS so organizations can publish their story, team, and principles.',
+                ),
+              ),
+            },
+          ],
+        },
+        cta,
+      ],
     ),
     features: page(
       'features',
@@ -298,6 +520,8 @@ export function demoSnapshot(locale: Locale): Snapshot {
         {
           blockType: 'mediaBlock',
           media: orders,
+          size: 'wide',
+          aspect: '16/9',
           caption: rich(
             tx('نمای صف سفارش در فضای نمونه', 'Order queue in a sample workspace'),
             tx(
@@ -384,7 +608,11 @@ export function demoSnapshot(locale: Locale): Snapshot {
       ],
     ),
   };
+
   const form: FormDoc | null = null;
+  const headerMenu: NavTreeItem[] = [];
+  const footerMenu: NavTreeItem[] = [];
+
   return {
     site,
     pages,
@@ -392,16 +620,27 @@ export function demoSnapshot(locale: Locale): Snapshot {
     locale,
     preview: false,
     demo: true,
+    showcase: false,
     productMedia: pos,
+    headerMenu,
+    footerMenu,
+    categories,
+    posts,
+    contentTypes,
+    taxonomies: [],
     header: [
       link(tx('محصول', 'Product'), '/features'),
       link(tx('رستوران و کافه', 'Restaurants & cafés'), '/restaurants'),
       link(tx('قیمت‌گذاری', 'Pricing'), '/pricing'),
+      link(tx('وبلاگ', 'Blog'), '/blog'),
     ],
     footer: [
       link(tx('ویژگی‌ها', 'Features'), '/features'),
       link(tx('رستوران و کافه', 'Restaurants & cafés'), '/restaurants'),
       link(tx('قیمت‌گذاری', 'Pricing'), '/pricing'),
+      link(tx('درباره ما', 'About'), '/about'),
+      link(tx('وبلاگ', 'Blog'), '/blog'),
+      link(tx('جستجو', 'Search'), '/search'),
       link(tx('درخواست دمو', 'Request demo'), '/demo'),
       link(tx('حریم خصوصی', 'Privacy'), '/privacy'),
     ],

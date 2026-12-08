@@ -1,4 +1,5 @@
 import { sendEvent } from '@/lib/integrations/analytics';
+import { showcaseEnabled } from '@/lib/cms/client';
 import { loadSnapshot } from '@/lib/cms/source';
 import type { FormDoc } from '@/lib/cms/types';
 import {
@@ -14,6 +15,7 @@ import { HttpError, jsonError, privateHeaders, readBody, sameOrigin } from '@/li
 const perClient = new RateLimiter(8);
 const globalLimit = new RateLimiter(120);
 export async function POST(request: Request) {
+  if (showcaseEnabled()) return jsonError('showcase-read-only', 403);
   if (!sameOrigin(request)) return jsonError('forbidden', 403);
   if (!request.headers.get('content-type')?.startsWith('application/json'))
     return jsonError('unsupported_content_type', 415);

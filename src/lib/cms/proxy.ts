@@ -2,26 +2,27 @@ import 'server-only';
 import { cmsEnabled, cmsGet, cmsMedia, CmsError } from './client';
 
 /**
- * Same-origin API surface for `proxiesApi: true` (THEME_API §17b, pattern A).
- *
- * In `direct` mode the customer domain points at this container, so every
- * CMS-owned `/api/*` request arrives here instead of at the CMS. The theme
- * renders server-side with the site key, but a reader of the promise — a browser
- * script, a CMS tool, an embed — may still ask this origin for a public read.
+ * Same-origin API surface for `proxiesApi: true` (themes/cms-api.md).
  *
  * Three rules keep this a proxy and not a second CMS:
  *  1. **Reads only.** No collection writes, no visitor credentials, no cookies
- *     are forwarded; theme-owned writes (`/api/leads`, `/api/events`,
- *     `/api/conversions`) keep their own handlers.
- *  2. **Published only.** `draft` and `overrideAccess` are dropped and the
- *     draft-enabled collections get an explicit `_status=published` constraint,
- *     because a site key can read drafts.
+ *     are forwarded; theme-owned writes keep their own handlers.
+ *  2. **Published/active/approved only.** `draft` and `overrideAccess` are dropped
+ *     and collections get explicit server-side visibility filters, because a site
+ *     key can read drafts/moderation queues/inactive menus.
  *  3. **No tenant input.** `where[site]` and any `site`/`tenant` query key are
  *     dropped; the site key is the tenant.
  */
 
 /** Draft-enabled collections: the key can read drafts, so publish-filter them. */
 const DRAFT_COLLECTIONS = new Set(['pages', 'posts', 'products', 'search']);
+
+/** Extra visibility filters enforced per collection for site-key reads. */
+const COLLECTION_FILTERS: Record<string, Record<string, string>> = {
+  menus: { 'where[isActive][equals]': 'true' },
+  comments: { 'where[status][equals]': 'approved' },
+  'content-entries': { 'where[status][equals]': 'published' },
+};
 
 const SAFE_SEGMENT = /^[A-Za-z0-9_.~-]{1,160}$/;
 const ALLOWED_PARAM = /^(locale|fallbackLocale|depth|limit|page|sort|pagination)$/;
@@ -35,9 +36,25 @@ const TWO_SEGMENT: Record<string, string[]> = {
 };
 
 /** One-or-two segment public reads: a collection, optionally one document id. */
-const COLLECTIONS = new Set(['pages', 'posts', 'products', 'media', 'search', 'forms']);
+const COLLECTIONS = new Set([
+  'pages',
+  'posts',
+  'products',
+  'media',
+  'search',
+  'forms',
+  'menus',
+  'categories',
+  'comments',
+  'content-type-definitions',
+  'content-entries',
+  'taxonomy-definitions',
+  'taxonomy-terms',
+  'entry-term-relations',
+  'content-relations',
+]);
 
-type Plan = { path: string; drafts: boolean };
+type Plan = { path: string; drafts: boolean; extraFilters?: Record<string, string> };
 
 /** Map request segments to a CMS-owned read path, or null when not proxied. */
 function plan(segments: string[]): Plan | null {
@@ -57,11 +74,16 @@ function plan(segments: string[]): Plan | null {
   return {
     path: `/api/${first}${second ? `/${second}` : ''}`,
     drafts: DRAFT_COLLECTIONS.has(first),
+    extraFilters: COLLECTION_FILTERS[first],
   };
 }
 
 /** Query string the upstream may see: shape-safe, tenant-free, published-only. */
-export function proxyQuery(params: URLSearchParams, drafts: boolean): Record<string, string> {
+export function proxyQuery(
+  params: URLSearchParams,
+  drafts: boolean,
+  extraFilters?: Record<string, string>,
+): Record<string, string> {
   const query: Record<string, string> = {};
   for (const [key, value] of params) {
     if (value.length > 512) continue;
@@ -71,6 +93,16 @@ export function proxyQuery(params: URLSearchParams, drafts: boolean): Record<str
   }
   if (drafts && !Object.keys(query).some((key) => key.startsWith('where[_status]')))
     query['where[_status][equals]'] = 'published';
+  if (extraFilters) {
+    for (const [filterKey, filterValue] of Object.entries(extraFilters)) {
+      // Force safe server-side visibility status regardless of client query overrides.
+      const basePrefix = filterKey.split(']')[0] + ']';
+      for (const existing of Object.keys(query)) {
+        if (existing.startsWith(basePrefix)) delete query[existing];
+      }
+      query[filterKey] = filterValue;
+    }
+  }
   return query;
 }
 
@@ -126,7 +158,7 @@ export async function proxyGet(request: Request, segments: string[]) {
   try {
     const body = await cmsGet<unknown>(
       target.path,
-      proxyQuery(new URL(request.url).searchParams, target.drafts),
+      proxyQuery(new URL(request.url).searchParams, target.drafts, target.extraFilters),
     );
     const headers = {
       'Cache-Control': 'public, max-age=30, stale-while-revalidate=300',

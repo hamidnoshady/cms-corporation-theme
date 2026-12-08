@@ -1,13 +1,17 @@
 import type { LinkData, Locale, Media, SiteDescriptor, SlotKey } from './types';
+
 export const SLOT_PATHS: Record<SlotKey, string> = {
   home: '/',
+  about: '/about',
   features: '/features',
   restaurants: '/restaurants',
   pricing: '/pricing',
   demo: '/demo',
   privacy: '/privacy',
 };
+
 export const isLocale = (v: unknown): v is Locale => v === 'fa' || v === 'en';
+
 export function safeHref(value: unknown): string | null {
   if (typeof value !== 'string' || !value.trim() || /[\u0000-\u0020\u007f\\]/.test(value))
     return null;
@@ -22,6 +26,7 @@ export function safeHref(value: unknown): string | null {
     return null;
   }
 }
+
 export function localePath(path: string, locale: Locale, defaultLocale: Locale = 'fa') {
   if (
     !path.startsWith('/') ||
@@ -33,10 +38,12 @@ export function localePath(path: string, locale: Locale, defaultLocale: Locale =
   const clean = path.replace(/^\/(fa|en)(?=\/|$|\?|#)/, '') || '/';
   return locale === defaultLocale ? clean : `/${locale}${clean === '/' ? '' : clean}`;
 }
+
 export function splitPath(parts: string[] = [], defaultLocale: Locale = 'fa') {
   const locale = isLocale(parts[0]) ? parts[0] : defaultLocale;
   return { locale, slug: (isLocale(parts[0]) ? parts.slice(1) : parts).join('/') || 'home' };
 }
+
 export function pagePath(id: string | undefined, slug: string | undefined, site: SiteDescriptor) {
   for (const [key, binding] of Object.entries(site.themeRuntime?.bindings ?? {})) {
     if (Object.hasOwn(SLOT_PATHS, key) && id && binding?.id === id)
@@ -44,6 +51,7 @@ export function pagePath(id: string | undefined, slug: string | undefined, site:
   }
   return !slug || slug === 'home' ? '/' : `/${slug.split('/').map(encodeURIComponent).join('/')}`;
 }
+
 export function linkHref(
   link: LinkData | undefined,
   site: SiteDescriptor,
@@ -74,6 +82,7 @@ export function linkHref(
   const safe = safeHref(href);
   return safe ? localePath(safe, locale, site.defaultLocale) : null;
 }
+
 export function mediaSrc(media: Media | string | null | undefined): string | null {
   if (!media || typeof media === 'string' || !media.url) return null;
   const safe = safeHref(media.url);
@@ -87,10 +96,29 @@ export function mediaSrc(media: Media | string | null | undefined): string | nul
     return null;
   }
 }
+
+export function brandingLogos(site: SiteDescriptor) {
+  const b = site.branding;
+  const primary = mediaSrc(b?.primaryLogo ?? b?.logo);
+  const compact = mediaSrc(b?.compactLogo ?? b?.logoCompact) ?? primary;
+  const home = mediaSrc(b?.homeLogo) ?? primary;
+  const light = mediaSrc(b?.lightLogo) ?? primary;
+  const dark = mediaSrc(b?.darkLogo) ?? primary;
+  const social = mediaSrc(b?.socialImage ?? b?.defaultOgImage);
+  const favicon = mediaSrc(b?.favicon);
+  return { primary, compact, home, light, dark, social, favicon };
+}
+
 export function setting(site: SiteDescriptor, key: string, locale: Locale, fallback = ''): string {
   const settings = site.themeRuntime?.settings ?? {};
   const value = settings[`${key}${locale === 'en' ? 'En' : 'Fa'}`] ?? settings[key];
   return typeof value === 'string' && value.trim() ? value : fallback;
+}
+
+export function settingBool(site: SiteDescriptor, key: string, fallback = true): boolean {
+  const settings = site.themeRuntime?.settings ?? {};
+  const value = settings[key];
+  return typeof value === 'boolean' ? value : fallback;
 }
 
 export function actionEvent(

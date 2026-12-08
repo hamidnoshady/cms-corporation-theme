@@ -10,11 +10,26 @@ import type {
 } from '@/lib/cms/types';
 import { linkHref } from '@/lib/cms/urls';
 import { MediaFigure } from './MediaFigure';
+
+const MEDIA_SIZE_CLASS: Record<string, string> = {
+  narrow: 'max-w-xl mx-auto',
+  content: 'max-w-3xl mx-auto',
+  wide: 'max-w-5xl mx-auto',
+  full: 'max-w-none',
+};
+
+const MEDIA_GRID_COLS: Record<string, string> = {
+  '2': 'sm:grid-cols-2',
+  '3': 'sm:grid-cols-2 lg:grid-cols-3',
+  '4': 'sm:grid-cols-2 lg:grid-cols-4',
+};
+
 export function plainText(data: RichTextData | undefined): string {
   const read = (node: RichNode, depth: number): string =>
     depth > 20 ? '' : (node.text ?? (node.children ?? []).map((n) => read(n, depth + 1)).join(' '));
   return data?.root ? read(data.root, 0).trim() : '';
 }
+
 export function RichText({
   data,
   site,
@@ -29,6 +44,7 @@ export function RichText({
   if (!data?.root) return null;
   const budget = { remaining: 2000 };
   const heroHeading = hero ? data.root.children?.find((n) => n.type === 'heading') : undefined;
+
   function render(node: RichNode, depth = 0): ReactNode {
     if (--budget.remaining < 0 || depth > 20) return null;
     const children = node.children?.map((child, i) => (
@@ -36,6 +52,7 @@ export function RichText({
     ));
     const direction =
       node.direction === 'rtl' || node.direction === 'ltr' ? node.direction : undefined;
+
     switch (node.type) {
       case 'root':
         return children;
@@ -110,22 +127,60 @@ export function RichText({
       case 'upload':
         return node.relationTo === 'media' ? <MediaFigure media={node.value} /> : null;
       case 'block': {
-        if (node.fields?.blockType === 'mediaBlock')
-          return <MediaFigure media={node.fields.media as Media} />;
-        if (node.fields?.blockType === 'mediaGrid' && Array.isArray(node.fields.images))
+        if (node.fields?.blockType === 'mediaBlock') {
+          const sizeKey = typeof node.fields.size === 'string' ? node.fields.size : 'content';
+          const aspect = typeof node.fields.aspect === 'string' ? node.fields.aspect : undefined;
+          const caption = node.fields.caption;
           return (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {node.fields.images.slice(0, 12).map((media, i) => (
-                <MediaFigure key={i} media={media as Media} />
-              ))}
-            </div>
+            <figure className={`my-6 ${MEDIA_SIZE_CLASS[sizeKey] ?? MEDIA_SIZE_CLASS.content}`}>
+              <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background-soft)]">
+                <MediaFigure media={node.fields.media as Media} aspect={aspect} />
+              </div>
+              {typeof caption === 'string' && caption.trim() ? (
+                <figcaption className="t-body-sm mt-3 text-[var(--muted)]">{caption}</figcaption>
+              ) : caption && typeof caption === 'object' ? (
+                <figcaption className="mt-3">
+                  <RichText data={caption as RichTextData} site={site} locale={locale} />
+                </figcaption>
+              ) : null}
+            </figure>
           );
+        }
+        if (node.fields?.blockType === 'mediaGrid' && Array.isArray(node.fields.images)) {
+          const colsKey = String(node.fields.columns ?? '2');
+          const aspect = typeof node.fields.aspect === 'string' ? node.fields.aspect : '4/3';
+          const caption = node.fields.caption;
+          return (
+            <figure className="my-6">
+              <div className={`grid gap-4 ${MEDIA_GRID_COLS[colsKey] ?? MEDIA_GRID_COLS['2']}`}>
+                {node.fields.images.slice(0, 12).map((item, i) => {
+                  const media =
+                    item && typeof item === 'object' && 'media' in item
+                      ? (item as { media?: Media }).media
+                      : (item as Media);
+                  return (
+                    <div
+                      key={i}
+                      className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background-soft)]"
+                    >
+                      <MediaFigure media={media} aspect={aspect} />
+                    </div>
+                  );
+                })}
+              </div>
+              {typeof caption === 'string' && caption.trim() && (
+                <figcaption className="t-body-sm mt-3 text-[var(--muted)]">{caption}</figcaption>
+              )}
+            </figure>
+          );
+        }
         return null;
       }
       default:
         return children ?? null;
     }
   }
+
   return (
     <div
       className={`rich-text ${hero ? 'hero-rich' : ''}`}

@@ -36,13 +36,19 @@ export async function pageMetadata(
     }
   if (languages[snap.site.defaultLocale ?? 'fa'])
     languages['x-default'] = languages[snap.site.defaultLocale ?? 'fa'];
-  const image = mediaSrc(page.meta?.image ?? snap.site.branding?.socialImage);
+  const image = mediaSrc(
+    page.meta?.image ?? snap.site.branding?.socialImage ?? snap.site.branding?.defaultOgImage,
+  );
   return {
     title,
     description,
     alternates: { canonical, languages },
     robots:
-      deploymentIsPreview() || snap.preview
+      deploymentIsPreview() ||
+      snap.preview ||
+      snap.showcase ||
+      snap.site.status === 'suspended' ||
+      snap.site.status === 'archived'
         ? { index: false, follow: false }
         : { index: true, follow: true },
     openGraph: {

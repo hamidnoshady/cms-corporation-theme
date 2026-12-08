@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* =============================================================
    Apex — Vercel-inspired corporate theme for Eshobe CMS
@@ -26,6 +28,18 @@
   --warning: #f5a623;
   --destructive: #c90000;
   --overlay: rgba(10, 10, 10, 0.6);
+
+  /* shadcn/ui semantic bridges mapped directly to DESIGN.md tokens */
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--background);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--background-soft-2);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: var(--muted);
+  --accent-foreground: #ffffff;
+  --input: var(--border-strong);
+  --ring: var(--accent);
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -121,9 +135,6 @@
   --radius-lg: 20px;
 }
 
-/* RTL flips the primary accent glyph? no – colors remain identical. Body line-height
-   can be raised for Persian via tenant theme.lineHeight. */
-
 /* ---- Tailwind v4 theme mapping ---- */
 @theme inline {
   --color-background: var(--background);
@@ -133,11 +144,21 @@
   --color-foreground-body: var(--foreground-body);
   --color-muted: var(--muted);
   --color-muted-2: var(--muted-2);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-accent-deep: var(--accent-deep);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -159,6 +180,27 @@
   --font-mono:
     'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     'Courier New', monospace;
+
+  --animate-accordion-down: accordion-down 200ms var(--ease-standard);
+  --animate-accordion-up: accordion-up 200ms var(--ease-standard);
+}
+
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
 }
 
 /* ============================================================= Base */
@@ -176,7 +218,7 @@
     background: var(--background);
     color: var(--foreground-body);
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: var(--fs-body, 16px);
     line-height: var(--body-lh);
     letter-spacing: -0.005em;
     -webkit-font-smoothing: antialiased;
@@ -241,7 +283,7 @@
 /* ============================================================= Typography helpers */
 
 .t-display-1 {
-  font-size: clamp(40px, 7vw, 84px);
+  font-size: var(--fs-display, clamp(40px, 7vw, 84px));
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.02;
@@ -255,7 +297,7 @@
   color: var(--foreground);
 }
 .t-h2 {
-  font-size: clamp(24px, 3.4vw, 36px);
+  font-size: var(--fs-h2, clamp(24px, 3.4vw, 36px));
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.15;
@@ -275,7 +317,7 @@
   color: var(--muted);
 }
 .t-body {
-  font-size: 16px;
+  font-size: var(--fs-body, 16px);
   line-height: var(--body-lh);
   color: var(--foreground-body);
 }
@@ -297,7 +339,7 @@
   letter-spacing: 0;
 }
 .t-nav {
-  font-size: 14px;
+  font-size: var(--fs-nav, 14px);
   font-weight: 500;
   letter-spacing: -0.005em;
   line-height: 1;

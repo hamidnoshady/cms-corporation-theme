@@ -1,9 +1,13 @@
 'use client';
+
 import Link from 'next/link';
 import { useState, useSyncExternalStore } from 'react';
 import { X } from 'lucide-react';
 import type { Locale } from '@/lib/cms/types';
+import { Button } from '@/components/ui/button';
+
 const subscribe = () => () => {};
+
 export function Announcement({
   text,
   href,
@@ -27,20 +31,22 @@ export function Announcement({
   );
   if (dismissed || saved) return null;
   return (
-    <div className="bg-background-soft-2 border-b border-border">
-      <div className="page-shell flex items-center justify-center gap-4">
-        <p className="t-body-sm py-3">
+    <div className="border-b border-[var(--border)] bg-[var(--background-soft-2)]">
+      <div className="page-shell flex items-center justify-center gap-4 py-1">
+        <p className="t-body-sm py-2 text-[var(--foreground-body)]">
           {href ? (
-            <Link href={href} className="underline underline-offset-4">
+            <Link href={href} className="underline underline-offset-4 hover:text-[var(--accent)]">
               {text}
             </Link>
           ) : (
             text
           )}
         </p>
-        <button
+        <Button
           type="button"
-          className="btn btn-ghost !px-3 shrink-0"
+          variant="ghost"
+          size="icon"
+          className="shrink-0"
           aria-label={locale === 'fa' ? 'بستن اطلاعیه' : 'Dismiss announcement'}
           onClick={() => {
             try {
@@ -50,7 +56,7 @@ export function Announcement({
           }}
         >
           <X size={16} strokeWidth={1.5} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </div>
   );

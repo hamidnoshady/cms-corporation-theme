@@ -1,8 +1,10 @@
 import { analyticsConfigured, browserEvents, sendEvent } from '@/lib/integrations/analytics';
+import { showcaseEnabled } from '@/lib/cms/client';
 import { jsonError, privateHeaders, readBody, sameOrigin } from '@/lib/security/http';
 import { RateLimiter, rateKey } from '@/lib/security/rate-limit';
 const limiter = new RateLimiter(60);
 export async function POST(request: Request) {
+  if (showcaseEnabled()) return jsonError('showcase-read-only', 403);
   if (!sameOrigin(request)) return jsonError('forbidden', 403);
   if (!limiter.allow(rateKey(request))) return jsonError('rate_limited', 429);
   if (!analyticsConfigured()) return new Response(null, { status: 204, headers: privateHeaders });

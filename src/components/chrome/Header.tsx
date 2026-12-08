@@ -1,22 +1,60 @@
 'use client';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowUpRight, ChevronDown, Menu, Monitor, Moon, Search, Sun } from 'lucide-react';
 import { useTheme } from '../theme/ThemeProvider';
 import { getDict } from '@/lib/i18n/dict';
 import { localePath } from '@/lib/cms/urls';
-import type { Locale } from '@/lib/cms/types';
+import type { Locale, NavTreeItem } from '@/lib/cms/types';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Separator } from '@/components/ui/separator';
+
 export type NavLink = {
+  key?: string;
   label: string;
   href: string;
+  description?: string;
   newTab?: boolean;
   event?: 'demo_cta' | 'onboarding_click';
+  children?: NavTreeItem[];
 };
+
 export function Header({
   name,
   logo,
+  lightLogo,
+  darkLogo,
+  compactLogo,
   nav,
   cta,
   locale,
@@ -25,6 +63,9 @@ export function Header({
 }: {
   name: string;
   logo: string | null;
+  lightLogo?: string | null;
+  darkLogo?: string | null;
+  compactLogo?: string | null;
   nav: NavLink[];
   cta: NavLink;
   locale: Locale;
@@ -34,67 +75,104 @@ export function Header({
   const t = getDict(locale);
   const { theme, setTheme } = useTheme();
   const path = usePathname();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const listener = () => {
-      if (window.innerWidth >= 1024) dialog.current?.close();
-    };
-    window.addEventListener('resize', listener);
-    return () => {
-      window.removeEventListener('resize', listener);
-      document.body.style.overflow = '';
-    };
-  }, []);
-  const close = () => {
-    dialog.current?.close();
-  };
-  const preferences = (id: string) => (
-    <div className="flex flex-wrap items-center gap-3">
-      <label className="sr-only" htmlFor={id}>
-        {t.theme}
-      </label>
-      <select
-        id={id}
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const activeLogoLight = lightLogo ?? logo;
+  const activeLogoDark = darkLogo ?? logo;
+  const mobileLogo = compactLogo ?? activeLogoLight;
+
+  const renderPreferences = (idPrefix: string) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select
         value={theme}
-        onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'system')}
-        className="theme-select t-nav"
+        onValueChange={(value) => setTheme(value as 'light' | 'dark' | 'system')}
       >
-        <option value="light">{t.light}</option>
-        <option value="dark">{t.dark}</option>
-        <option value="system">{t.system}</option>
-      </select>
-      {locales.length > 1 && (
-        <a
-          href={localePath(path, locale === 'fa' ? 'en' : 'fa', defaultLocale)}
-          hrefLang={locale === 'fa' ? 'en' : 'fa'}
-          lang={locale === 'fa' ? 'en' : 'fa'}
-          aria-label={locale === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
-          className="btn btn-ghost btn-sm"
-          onClick={close}
+        <SelectTrigger
+          id={`${idPrefix}-theme`}
+          aria-label={t.theme}
+          className="h-11 w-[112px] border-[var(--border)] bg-[var(--background)] text-[13px] font-medium"
         >
-          {locale === 'fa' ? 'EN' : 'فارسی'}
-        </a>
+          <SelectValue placeholder={t.theme} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="light">
+            <span className="inline-flex items-center gap-2">
+              <Sun size={14} strokeWidth={1.5} aria-hidden="true" />
+              {t.light}
+            </span>
+          </SelectItem>
+          <SelectItem value="dark">
+            <span className="inline-flex items-center gap-2">
+              <Moon size={14} strokeWidth={1.5} aria-hidden="true" />
+              {t.dark}
+            </span>
+          </SelectItem>
+          <SelectItem value="system">
+            <span className="inline-flex items-center gap-2">
+              <Monitor size={14} strokeWidth={1.5} aria-hidden="true" />
+              {t.system}
+            </span>
+          </SelectItem>
+        </SelectContent>
+      </Select>
+      {locales.length > 1 && (
+        <Button asChild variant="ghost" size="sm">
+          <a
+            href={localePath(path, locale === 'fa' ? 'en' : 'fa', defaultLocale)}
+            hrefLang={locale === 'fa' ? 'en' : 'fa'}
+            lang={locale === 'fa' ? 'en' : 'fa'}
+            aria-label={locale === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
+            onClick={() => setSheetOpen(false)}
+          >
+            {locale === 'fa' ? 'EN' : 'فارسی'}
+          </a>
+        </Button>
       )}
     </div>
   );
+
   return (
     <header className="site-header">
-      <div className="page-shell flex h-16 items-center justify-between gap-3" data-wide="true">
+      <div className="page-shell flex h-16 items-center justify-between gap-4" data-wide="true">
         <Link
           href={localePath('/', locale, defaultLocale)}
-          className="wordmark"
+          className="wordmark shrink-0 whitespace-nowrap"
           aria-label={`${name} — ${t.home}`}
         >
-          {logo ? (
-            <Image
-              unoptimized
-              src={logo}
-              alt=""
-              width={32}
-              height={32}
-              className="h-8 w-auto max-w-24 object-contain"
-            />
+          {activeLogoLight ? (
+            <>
+              <Image
+                unoptimized
+                referrerPolicy="no-referrer"
+                src={activeLogoLight}
+                alt=""
+                width={32}
+                height={32}
+                className="hidden h-8 w-auto max-w-28 object-contain sm:block dark:hidden"
+              />
+              {activeLogoDark && (
+                <Image
+                  unoptimized
+                  referrerPolicy="no-referrer"
+                  src={activeLogoDark}
+                  alt=""
+                  width={32}
+                  height={32}
+                  className="hidden h-8 w-auto max-w-28 object-contain sm:dark:block"
+                />
+              )}
+              {mobileLogo && (
+                <Image
+                  unoptimized
+                  referrerPolicy="no-referrer"
+                  src={mobileLogo}
+                  alt=""
+                  width={28}
+                  height={28}
+                  className="h-7 w-auto max-w-20 object-contain sm:hidden"
+                />
+              )}
+            </>
           ) : (
             <span className="brand-mark" aria-hidden="true">
               <span />
@@ -104,112 +182,183 @@ export function Header({
           )}
           <span>{name}</span>
         </Link>
+
         <nav aria-label={t.menu} className="hidden lg:flex items-center gap-1">
-          {nav.map((item, i) => (
-            <Link
-              key={`${item.href}-${i}`}
-              href={item.href}
-              aria-current={path === item.href ? 'page' : undefined}
-              className="btn btn-ghost t-nav"
-              target={item.newTab ? '_blank' : undefined}
-              rel={item.newTab ? 'noopener noreferrer' : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {nav.map((item, i) =>
+            item.children && item.children.length > 0 ? (
+              <DropdownMenu key={item.key ?? `${item.href}-${i}`}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="t-nav gap-1.5">
+                    {item.label}
+                    <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align={locale === 'fa' ? 'end' : 'start'}>
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={item.href}
+                      className="font-medium"
+                      target={item.newTab ? '_blank' : undefined}
+                      rel={item.newTab ? 'noopener noreferrer' : undefined}
+                    >
+                      {item.label}
+                    </Link>
+                  </DropdownMenuItem>
+                  {item.children.map((child) => (
+                    <DropdownMenuItem key={child.key} asChild>
+                      <Link
+                        href={child.href}
+                        target={child.newTab ? '_blank' : undefined}
+                        rel={child.newTab ? 'noopener noreferrer' : undefined}
+                      >
+                        {child.label}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                key={item.key ?? `${item.href}-${i}`}
+                asChild
+                variant="ghost"
+                className="t-nav"
+              >
+                <Link
+                  href={item.href}
+                  aria-current={path === item.href ? 'page' : undefined}
+                  target={item.newTab ? '_blank' : undefined}
+                  rel={item.newTab ? 'noopener noreferrer' : undefined}
+                >
+                  {item.label}
+                </Link>
+              </Button>
+            ),
+          )}
         </nav>
-        <div className="flex items-center gap-2">
-          <div className="hidden lg:block">{preferences('theme-desktop')}</div>
-          <Link
-            href={cta.href}
-            className="btn btn-primary hidden sm:inline-flex"
-            data-analytics-event={cta.event}
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="hidden sm:inline-flex"
           >
-            {cta.label}
-            <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
-          </Link>
-          <button
-            ref={opener}
-            type="button"
-            aria-label={t.openMenu}
-            aria-haspopup="dialog"
-            aria-controls="mobile-navigation"
-            className="btn btn-ghost !px-3 lg:hidden"
-            onClick={() => {
-              dialog.current?.showModal();
-              document.body.style.overflow = 'hidden';
-            }}
-          >
-            <Menu size={22} strokeWidth={1.5} aria-hidden="true" />
-          </button>
+            <Link
+              href={localePath('/search', locale, defaultLocale)}
+              aria-label={t.search}
+            >
+              <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          </Button>
+          <div className="hidden lg:block">{renderPreferences('desktop')}</div>
+          <Button asChild className="hidden sm:inline-flex">
+            <Link href={cta.href} data-analytics-event={cta.event}>
+              {cta.label}
+              <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+            </Link>
+          </Button>
+
+          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="lg:hidden"
+                aria-label={t.openMenu}
+              >
+                <Menu size={22} strokeWidth={1.5} aria-hidden="true" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side={locale === 'fa' ? 'left' : 'right'}
+              closeLabel={t.close}
+              className="flex flex-col justify-between overflow-y-auto"
+            >
+              <div>
+                <SheetHeader>
+                  <SheetTitle>{name}</SheetTitle>
+                  <SheetDescription className="sr-only">{t.menu}</SheetDescription>
+                </SheetHeader>
+                <nav aria-label={t.menu} className="mt-6 flex flex-col gap-1">
+                  {nav.map((item, i) =>
+                    item.children && item.children.length > 0 ? (
+                      <Accordion key={item.key ?? `${item.href}-${i}`} type="single" collapsible>
+                        <AccordionItem value={item.key ?? `nav-${i}`} className="border-b-0">
+                          <AccordionTrigger className="py-3 text-sm font-medium">
+                            {item.label}
+                          </AccordionTrigger>
+                          <AccordionContent className="pb-2 pe-0 ps-4">
+                            <div className="flex flex-col gap-1">
+                              <Button asChild variant="ghost" className="justify-start">
+                                <Link href={item.href} onClick={() => setSheetOpen(false)}>
+                                  {item.label}
+                                </Link>
+                              </Button>
+                              {item.children.map((child) => (
+                                <Button
+                                  key={child.key}
+                                  asChild
+                                  variant="ghost"
+                                  className="justify-start text-[var(--muted)]"
+                                >
+                                  <Link href={child.href} onClick={() => setSheetOpen(false)}>
+                                    {child.label}
+                                  </Link>
+                                </Button>
+                              ))}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      </Accordion>
+                    ) : (
+                      <Button
+                        key={item.key ?? `${item.href}-${i}`}
+                        asChild
+                        variant="ghost"
+                        className="h-12 justify-start text-base"
+                      >
+                        <Link
+                          href={item.href}
+                          aria-current={path === item.href ? 'page' : undefined}
+                          onClick={() => setSheetOpen(false)}
+                        >
+                          {item.label}
+                        </Link>
+                      </Button>
+                    ),
+                  )}
+                  <Button asChild variant="ghost" className="h-12 justify-start text-base">
+                    <Link
+                      href={localePath('/search', locale, defaultLocale)}
+                      onClick={() => setSheetOpen(false)}
+                    >
+                      <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+                      {t.search}
+                    </Link>
+                  </Button>
+                </nav>
+                <div className="mt-6">
+                  <Button asChild size="lg" className="w-full">
+                    <Link
+                      href={cta.href}
+                      data-analytics-event={cta.event}
+                      onClick={() => setSheetOpen(false)}
+                    >
+                      {cta.label}
+                      <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+              <div className="pt-6">
+                <Separator className="mb-6" />
+                {renderPreferences('mobile')}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
-      <dialog
-        ref={dialog}
-        id="mobile-navigation"
-        className="mobile-dialog"
-        aria-label={t.menu}
-        onKeyDown={(event) => {
-          if (event.key !== 'Tab') return;
-          const nodes = Array.from(
-            event.currentTarget.querySelectorAll<HTMLElement>(
-              'a[href],button:not([disabled]),select:not([disabled]),[tabindex="0"]',
-            ),
-          ).filter((node) => node.getClientRects().length > 0);
-          const first = nodes[0],
-            last = nodes[nodes.length - 1];
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last?.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first?.focus();
-          }
-        }}
-        onClose={() => {
-          document.body.style.overflow = '';
-          opener.current?.focus();
-        }}
-        onClick={(e) => {
-          if (e.target === dialog.current) close();
-        }}
-      >
-        <div className="mobile-dialog-content">
-          <div className="flex justify-between items-center gap-4">
-            <span className="t-h3">{name}</span>
-            <button
-              className="btn btn-ghost !px-3"
-              type="button"
-              onClick={close}
-              aria-label={t.close}
-              autoFocus
-            >
-              <X size={22} strokeWidth={1.5} aria-hidden="true" />
-            </button>
-          </div>
-          <nav aria-label={t.menu} className="flex flex-col gap-2 py-8">
-            {nav.map((item, i) => (
-              <Link
-                key={`${item.href}-${i}`}
-                href={item.href}
-                className="btn btn-ghost !justify-start !h-12"
-                onClick={close}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <Link
-            href={cta.href}
-            className="btn btn-primary btn-lg w-full"
-            data-analytics-event={cta.event}
-            onClick={close}
-          >
-            {cta.label}
-          </Link>
-          <div className="mt-8 border-t border-border pt-6">{preferences('theme-mobile')}</div>
-        </div>
-      </dialog>
     </header>
   );
 }

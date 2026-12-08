@@ -1,14 +1,33 @@
 import type { MetadataRoute } from 'next';
-import { deploymentIsPreview, siteOrigin } from '@/lib/cms/client';
+import { deploymentIsPreview, showcaseEnabled, siteOrigin } from '@/lib/cms/client';
+import { getSite, isSiteSuspended } from '@/lib/cms/source';
+
 export const dynamic = 'force-dynamic';
-export default function robots(): MetadataRoute.Robots {
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  if (showcaseEnabled() || deploymentIsPreview()) {
+    return {
+      rules: [{ userAgent: '*', disallow: '/' }],
+    };
+  }
+  try {
+    const site = await getSite();
+    if (isSiteSuspended(site)) {
+      return {
+        rules: [{ userAgent: '*', disallow: '/' }],
+      };
+    }
+  } catch {
+    return {
+      rules: [{ userAgent: '*', disallow: '/' }],
+    };
+  }
   return {
     rules: [
       {
         userAgent: '*',
-        ...(deploymentIsPreview()
-          ? { disallow: '/' }
-          : { allow: '/', disallow: ['/api/', '/next/'] }),
+        allow: '/',
+        disallow: ['/api/', '/next/', '/search'],
       },
     ],
     sitemap: `${siteOrigin()}/sitemap.xml`,

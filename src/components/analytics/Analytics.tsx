@@ -1,9 +1,14 @@
 'use client';
+
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@/lib/cms/types';
 import { getDict } from '@/lib/i18n/dict';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+
 export type BrowserEvent = 'pageview' | 'demo_cta' | 'onboarding_click';
+
 export function track(event: BrowserEvent) {
   try {
     if (localStorage.getItem('apex-analytics') !== 'yes') return;
@@ -17,6 +22,7 @@ export function track(event: BrowserEvent) {
     /* Storage disabled or metrics unavailable must not block a form. */
   }
 }
+
 export function readAttribution(): Record<string, string> {
   const current: Record<string, string> = { path: location.pathname, referrer: document.referrer };
   const query = new URLSearchParams(location.search);
@@ -31,11 +37,13 @@ export function readAttribution(): Record<string, string> {
   } catch {}
   return current;
 }
+
 export function Analytics({ enabled, locale }: { enabled: boolean; locale: Locale }) {
   const t = getDict(locale);
   const path = usePathname();
   const [choice, choose] = useState<'yes' | 'no' | null>(null);
   const [show, setShow] = useState(false);
+
   useEffect(() => {
     // Attribution stays session-local until the visitor explicitly submits a lead.
     readAttribution();
@@ -61,7 +69,9 @@ export function Analytics({ enabled, locale }: { enabled: boolean; locale: Local
       document.removeEventListener('click', click);
     };
   }, [enabled, path]);
+
   if (!enabled) return null;
+
   const save = (value: 'yes' | 'no') => {
     choose(value);
     setShow(false);
@@ -70,30 +80,37 @@ export function Analytics({ enabled, locale }: { enabled: boolean; locale: Local
     } catch {}
     if (value === 'yes') track('pageview');
   };
+
   return (
     <div className="analytics-preferences page-shell py-3">
       {show ? (
-        <section
-          className="card flex flex-wrap items-center gap-4"
-          aria-label={t.analyticsSettings}
-        >
-          <p className="t-body-sm flex-1 min-w-48">{t.analytics}</p>
-          <button type="button" className="btn btn-secondary" onClick={() => save('no')}>
-            {t.decline}
-          </button>
-          <button type="button" className="btn btn-primary" onClick={() => save('yes')}>
-            {t.accept}
-          </button>
+        <section aria-label={t.analyticsSettings}>
+          <Card>
+            <CardContent className="flex flex-wrap items-center gap-4 p-4">
+              <p className="t-body-sm min-w-48 flex-1 text-[var(--foreground-body)]">
+                {t.analytics}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={() => save('no')}>
+                  {t.decline}
+                </Button>
+                <Button type="button" size="sm" onClick={() => save('yes')}>
+                  {t.accept}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </section>
       ) : (
-        <button
+        <Button
           type="button"
-          className="btn btn-ghost t-body-sm"
+          variant="ghost"
+          size="sm"
           aria-pressed={choice === 'yes'}
           onClick={() => setShow(true)}
         >
           {t.analyticsSettings}
-        </button>
+        </Button>
       )}
     </div>
   );

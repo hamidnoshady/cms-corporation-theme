@@ -35,8 +35,13 @@ export function proxy(request: NextRequest) {
   }
   headers.set('x-apex-locale', part === 'fa' || part === 'en' ? part : 'default');
   headers.set('x-apex-path', request.nextUrl.pathname);
+  headers.set('x-apex-search', request.nextUrl.search);
   // Never accept a client-supplied preview flag or tenant identity header.
   headers.delete('x-apex-preview');
-  return NextResponse.next({ request: { headers } });
+  const response = NextResponse.next({ request: { headers } });
+  if (process.env.ESHOBE_SHOWCASE === 'true' || process.env.APEX_NOINDEX === 'true') {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return response;
 }
 export const config = { matcher: ['/((?!_next/static|_next/image|icon.svg|favicon.ico).*)'] };

@@ -23,6 +23,7 @@ export { CmsError } from './errors';
 const descriptorCache = new StaleCache();
 
 export const cmsEnabled = () => cmsConfigured();
+export const showcaseEnabled = () => process.env.ESHOBE_SHOWCASE === 'true';
 export const demoEnabled = () =>
   !cmsUrlRaw() &&
   !cmsKey().trim() &&
@@ -225,7 +226,7 @@ export function siteOrigin() {
 }
 
 export function deploymentIsPreview() {
-  if (demoEnabled() || process.env.APEX_NOINDEX === 'true') return true;
+  if (demoEnabled() || showcaseEnabled() || process.env.APEX_NOINDEX === 'true') return true;
   const canonical = process.env.ESHOBE_SITE_DOMAIN;
   return !canonical || new URL(siteOrigin()).host !== canonical;
 }

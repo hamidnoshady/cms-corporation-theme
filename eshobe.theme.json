@@ -12,9 +12,19 @@
   ],
   "previewUrl": null,
   "proxiesApi": true,
+  "showcase": {
+    "dataset": "business"
+  },
   "capabilities": {
     "forms": true,
-    "commerce": false
+    "commerce": false,
+    "blog": true,
+    "search": true,
+    "comments": true,
+    "customContent": true,
+    "menus": true,
+    "redirects": true,
+    "responsiveTypography": true
   },
   "design": {
     "primary": "#0a0a0a",
@@ -133,99 +143,96 @@
     }
   ],
   "settings": {
-    "announcementEnabled": {
-      "type": "boolean",
-      "default": false,
-      "labelFa": "نمایش اطلاعیه",
-      "labelEn": "Show announcement"
+    "displaySize": {
+      "type": "responsiveFontSize",
+      "group": "design",
+      "category": "typography",
+      "section": "headings",
+      "labelFa": "اندازه عنوان اصلی صفحهٔ نخست",
+      "labelEn": "Hero display title size",
+      "unit": "px",
+      "default": {
+        "desktop": 72,
+        "tablet": 52,
+        "mobile": 38
+      },
+      "min": 28,
+      "max": 96,
+      "step": 2,
+      "locales": [
+        "fa",
+        "en"
+      ]
     },
-    "announcementTextFa": {
-      "type": "text",
-      "default": "",
-      "labelFa": "متن اطلاعیه (فارسی)",
-      "labelEn": "Announcement text (فارسی)"
+    "headingSize": {
+      "type": "responsiveFontSize",
+      "group": "design",
+      "category": "typography",
+      "section": "headings",
+      "labelFa": "اندازه تیتر بخش‌ها",
+      "labelEn": "Section heading size",
+      "unit": "px",
+      "default": {
+        "desktop": 34,
+        "tablet": 28,
+        "mobile": 24
+      },
+      "min": 18,
+      "max": 56,
+      "step": 1,
+      "locales": [
+        "fa",
+        "en"
+      ]
     },
-    "announcementTextEn": {
-      "type": "text",
-      "default": "",
-      "labelFa": "متن اطلاعیه (English)",
-      "labelEn": "Announcement text (English)"
+    "bodySize": {
+      "type": "responsiveFontSize",
+      "group": "design",
+      "category": "typography",
+      "section": "body",
+      "labelFa": "اندازه متن اصلی",
+      "labelEn": "Body text size",
+      "unit": "px",
+      "default": {
+        "desktop": 16,
+        "tablet": 16,
+        "mobile": 15
+      },
+      "min": 13,
+      "max": 24,
+      "step": 1,
+      "locales": [
+        "fa",
+        "en"
+      ]
     },
-    "heroEyebrowFa": {
-      "type": "text",
-      "default": "",
-      "labelFa": "عنوان کوتاه صفحهٔ اصلی (فارسی)",
-      "labelEn": "Home eyebrow (فارسی)"
-    },
-    "heroEyebrowEn": {
-      "type": "text",
-      "default": "",
-      "labelFa": "عنوان کوتاه صفحهٔ اصلی (English)",
-      "labelEn": "Home eyebrow (English)"
-    },
-    "productCaptionFa": {
-      "type": "text",
-      "default": "",
-      "labelFa": "توضیح تصویر محصول (فارسی)",
-      "labelEn": "Product caption (فارسی)"
-    },
-    "productCaptionEn": {
-      "type": "text",
-      "default": "",
-      "labelFa": "توضیح تصویر محصول (English)",
-      "labelEn": "Product caption (English)"
-    },
-    "footerNoteFa": {
-      "type": "text",
-      "default": "",
-      "labelFa": "توضیح پاورقی (فارسی)",
-      "labelEn": "Footer note (فارسی)"
-    },
-    "footerNoteEn": {
-      "type": "text",
-      "default": "",
-      "labelFa": "توضیح پاورقی (English)",
-      "labelEn": "Footer note (English)"
-    },
-    "announcementHref": {
-      "type": "text",
-      "default": "",
-      "labelFa": "لینک اطلاعیه",
-      "labelEn": "Announcement URL"
-    },
-    "ctaPrimaryLabelFa": {
-      "type": "text",
-      "default": "شروع",
-      "labelFa": "دکمهٔ اصلی (فارسی)",
-      "labelEn": "Primary label (Persian)"
-    },
-    "ctaPrimaryLabelEn": {
-      "type": "text",
-      "default": "Get started",
-      "labelFa": "دکمهٔ اصلی (انگلیسی)",
-      "labelEn": "Primary label (English)"
-    },
-    "ctaPrimaryHref": {
-      "type": "text",
-      "default": "/demo",
-      "labelFa": "لینک دکمهٔ اصلی",
-      "labelEn": "Primary CTA URL"
-    },
-    "ownerSignupHref": {
-      "type": "text",
-      "default": "",
-      "labelFa": "ثبت‌نام مالک در سامانهٔ اصلی",
-      "labelEn": "Owner onboarding URL in the billing authority"
-    },
-    "consentVersion": {
-      "type": "text",
-      "default": "contact-v1",
-      "labelFa": "نسخهٔ رضایت تماس",
-      "labelEn": "Contact consent policy version"
+    "navSize": {
+      "type": "responsiveFontSize",
+      "group": "design",
+      "category": "navigation",
+      "section": "header",
+      "labelFa": "اندازه فونت منو",
+      "labelEn": "Navigation link size",
+      "unit": "px",
+      "default": {
+        "desktop": 14,
+        "tablet": 14,
+        "mobile": 15
+      },
+      "min": 12,
+      "max": 20,
+      "step": 1,
+      "locales": [
+        "fa",
+        "en"
+      ]
     },
     "defaultTheme": {
       "type": "select",
       "default": "system",
+      "group": "design",
+      "category": "colors",
+      "section": "theme",
       "labelFa": "پوستهٔ رنگی",
       "labelEn": "Default colour mode",
       "options": [
@@ -244,15 +251,180 @@
           "labelFa": "سیستم",
           "labelEn": "System"
         }
-      ],
-      "group": "design"
+      ]
+    },
+    "enableAnimations": {
+      "type": "boolean",
+      "default": true,
+      "group": "design",
+      "category": "motion",
+      "section": "transitions",
+      "labelFa": "انیمیشن‌های اسکرول و ورود",
+      "labelEn": "Enable entrance and scroll animations"
+    },
+    "introAnimation": {
+      "type": "boolean",
+      "default": true,
+      "group": "design",
+      "category": "motion",
+      "section": "hero",
+      "labelFa": "انیمیشن بخش نخست صفحهٔ اصلی",
+      "labelEn": "Home hero entrance animation"
+    },
+    "showSectionNumbers": {
+      "type": "boolean",
+      "default": true,
+      "group": "design",
+      "category": "layout",
+      "section": "sections",
+      "labelFa": "شماره‌گذاری بخش‌ها",
+      "labelEn": "Show editorial section numbers"
     },
     "showFooterLocaleSwitcher": {
       "type": "boolean",
       "default": true,
       "group": "design",
+      "category": "navigation",
+      "section": "footer",
       "labelFa": "تغییر زبان در پاورقی",
       "labelEn": "Footer locale switcher"
+    },
+    "announcementEnabled": {
+      "type": "boolean",
+      "default": false,
+      "group": "general",
+      "category": "navigation",
+      "section": "announcement",
+      "labelFa": "نمایش اطلاعیه",
+      "labelEn": "Show announcement"
+    },
+    "announcementTextFa": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "navigation",
+      "section": "announcement",
+      "labelFa": "متن اطلاعیه (فارسی)",
+      "labelEn": "Announcement text (فارسی)"
+    },
+    "announcementTextEn": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "navigation",
+      "section": "announcement",
+      "labelFa": "متن اطلاعیه (English)",
+      "labelEn": "Announcement text (English)"
+    },
+    "announcementHref": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "navigation",
+      "section": "announcement",
+      "labelFa": "لینک اطلاعیه",
+      "labelEn": "Announcement URL"
+    },
+    "heroEyebrowFa": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "layout",
+      "section": "hero",
+      "labelFa": "عنوان کوتاه صفحهٔ اصلی (فارسی)",
+      "labelEn": "Home eyebrow (فارسی)"
+    },
+    "heroEyebrowEn": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "layout",
+      "section": "hero",
+      "labelFa": "عنوان کوتاه صفحهٔ اصلی (English)",
+      "labelEn": "Home eyebrow (English)"
+    },
+    "productCaptionFa": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "layout",
+      "section": "hero",
+      "labelFa": "توضیح تصویر محصول (فارسی)",
+      "labelEn": "Product caption (فارسی)"
+    },
+    "productCaptionEn": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "layout",
+      "section": "hero",
+      "labelFa": "توضیح تصویر محصول (English)",
+      "labelEn": "Product caption (English)"
+    },
+    "footerNoteFa": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "layout",
+      "section": "footer",
+      "labelFa": "توضیح پاورقی (فارسی)",
+      "labelEn": "Footer note (فارسی)"
+    },
+    "footerNoteEn": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "layout",
+      "section": "footer",
+      "labelFa": "توضیح پاورقی (English)",
+      "labelEn": "Footer note (English)"
+    },
+    "ctaPrimaryLabelFa": {
+      "type": "text",
+      "default": "شروع",
+      "group": "general",
+      "category": "navigation",
+      "section": "cta",
+      "labelFa": "دکمهٔ اصلی (فارسی)",
+      "labelEn": "Primary label (Persian)"
+    },
+    "ctaPrimaryLabelEn": {
+      "type": "text",
+      "default": "Get started",
+      "group": "general",
+      "category": "navigation",
+      "section": "cta",
+      "labelFa": "دکمهٔ اصلی (انگلیسی)",
+      "labelEn": "Primary label (English)"
+    },
+    "ctaPrimaryHref": {
+      "type": "text",
+      "default": "/demo",
+      "group": "general",
+      "category": "navigation",
+      "section": "cta",
+      "labelFa": "لینک دکمهٔ اصلی",
+      "labelEn": "Primary CTA URL"
+    },
+    "ownerSignupHref": {
+      "type": "text",
+      "default": "",
+      "group": "general",
+      "category": "advanced",
+      "section": "integrations",
+      "advanced": true,
+      "labelFa": "ثبت‌نام مالک در سامانهٔ اصلی",
+      "labelEn": "Owner onboarding URL in the billing authority"
+    },
+    "consentVersion": {
+      "type": "text",
+      "default": "contact-v1",
+      "group": "general",
+      "category": "advanced",
+      "section": "compliance",
+      "advanced": true,
+      "labelFa": "نسخهٔ رضایت تماس",
+      "labelEn": "Contact consent policy version"
     }
   },
   "contentSlots": [
@@ -263,6 +435,14 @@
       "labelEn": "Home page",
       "labelFa": "صفحهٔ اصلی",
       "help": "CMS-owned localized content. Bind by stable ID; routes do not follow renamed slugs."
+    },
+    {
+      "key": "about",
+      "type": "page",
+      "required": false,
+      "labelEn": "About page",
+      "labelFa": "صفحهٔ درباره ما",
+      "help": "CMS-owned localized content. Also verified by the business showcase dataset."
     },
     {
       "key": "restaurants",
