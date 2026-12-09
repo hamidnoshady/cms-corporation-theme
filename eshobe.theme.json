@@ -229,7 +229,7 @@
     },
     "defaultTheme": {
       "type": "select",
-      "default": "system",
+      "default": "dark",
       "group": "design",
       "category": "colors",
       "section": "theme",

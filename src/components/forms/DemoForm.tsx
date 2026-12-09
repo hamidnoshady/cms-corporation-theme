@@ -5,7 +5,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpRight, CheckCircle2, Info, Loader2 } from 'lucide-react';
 import type { FormField, Locale } from '@/lib/cms/types';
 import { getDict } from '@/lib/i18n/dict';
-import { fieldMaxLength, validateFields } from '@/lib/integrations/form-schema';
+import {
+  fieldMaxLength,
+  validateCmsFormFields,
+  validateFields,
+} from '@/lib/integrations/form-schema';
+import { plainText } from '../blocks/RichText';
 import { readAttribution } from '../analytics/Analytics';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -27,17 +32,23 @@ export function DemoForm({
   fields,
   ready,
   showcase = false,
+  mode = 'bizamiz',
+  hasPrivacy = true,
   privacyHref,
   formId,
   submitLabel,
+  confirmationMessage,
 }: {
   locale: Locale;
   fields: FormField[];
   ready: boolean;
   showcase?: boolean;
+  mode?: 'bizamiz' | 'cms';
+  hasPrivacy?: boolean;
   privacyHref: string;
   formId?: string;
   submitLabel?: string;
+  confirmationMessage?: string;
 }) {
   const t = getDict(locale);
   const uid = useId();
@@ -46,18 +57,32 @@ export function DemoForm({
   const [state, setState] = useState<'idle' | 'sending' | 'success'>('idle');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState('');
-  const [selectValues, setSelectValues] = useState<Record<string, string>>({});
-  const [checkboxValues, setCheckboxValues] = useState<Record<string, boolean>>({});
+  const [selectValues, setSelectValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      fields
+        .filter((f) => f.blockType === 'select' && f.name && typeof f.defaultValue === 'string')
+        .map((f) => [f.name!, f.defaultValue as string]),
+    ),
+  );
+  const [checkboxValues, setCheckboxValues] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(
+      fields
+        .filter((f) => f.blockType === 'checkbox' && f.name && typeof f.defaultValue === 'boolean')
+        .map((f) => [f.name!, f.defaultValue as boolean]),
+    ),
+  );
   const [consent, setConsent] = useState(false);
 
   const active = ready && !showcase;
+  const challengeUrl = mode === 'cms' ? '/api/leads/challenge?mode=cms' : '/api/leads/challenge';
+  const submitUrl = mode === 'cms' ? '/api/form-submissions' : '/api/leads';
 
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
     void (async () => {
       try {
-        const res = await fetch('/api/leads/challenge', {
+        const res = await fetch(challengeUrl, {
           cache: 'no-store',
           signal: controller.signal,
         });
@@ -70,7 +95,7 @@ export function DemoForm({
       }
     })();
     return () => controller.abort();
-  }, [active, t.sendFailed]);
+  }, [active, challengeUrl, t.sendFailed]);
 
   useEffect(() => {
     if (state === 'success') resultRef.current?.focus();
@@ -83,7 +108,7 @@ export function DemoForm({
     const fd = new FormData(form);
     const data = Object.fromEntries(
       fields
-        .filter((f) => f.name)
+        .filter((f) => f.blockType !== 'message' && f.name)
         .map((f) => {
           const name = f.name!;
           if (f.blockType === 'checkbox') return [name, Boolean(checkboxValues[name])];
@@ -92,7 +117,8 @@ export function DemoForm({
         }),
     );
 
-    const validation = validateFields(data, fields);
+    const validation =
+      mode === 'cms' ? validateCmsFormFields(data, fields) : validateFields(data, fields);
     const nextErrors: Record<string, string> = Object.fromEntries(
       Object.entries(validation.errors).map(([k, v]) => [
         k,
@@ -118,7 +144,7 @@ export function DemoForm({
       try {
         analyticsConsent = localStorage.getItem('apex-analytics') === 'yes';
       } catch {}
-      const res = await fetch('/api/leads', {
+      const res = await fetch(submitUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -128,8 +154,9 @@ export function DemoForm({
           formId,
           challenge,
           website: fd.get('website'),
-          attribution: readAttribution(),
-          analyticsConsent,
+          ...(mode === 'bizamiz'
+            ? { attribution: readAttribution(), analyticsConsent }
+            : {}),
         }),
         signal: AbortSignal.timeout(15_000),
       });
@@ -178,8 +205,10 @@ export function DemoForm({
             aria-hidden="true"
             className="text-[var(--foreground)]"
           />
-          <h2 className="t-h2 mt-5">{t.sent}</h2>
-          <p className="t-body mt-3 text-[var(--foreground-body)]">{t.sentBody}</p>
+          <h2 className="t-h2 mt-5">{mode === 'cms' ? t.formSent : t.sent}</h2>
+          <p className="t-body mt-3 text-[var(--foreground-body)]">
+            {confirmationMessage || (mode === 'cms' ? t.formSentBody : t.sentBody)}
+          </p>
         </CardContent>
       </Card>
     );
@@ -228,7 +257,7 @@ export function DemoForm({
               onClick={async () => {
                 setNotice('');
                 try {
-                  const response = await fetch('/api/leads/challenge', {
+                  const response = await fetch(challengeUrl, {
                     cache: 'no-store',
                     signal: AbortSignal.timeout(5000),
                   });
@@ -246,12 +275,25 @@ export function DemoForm({
           )}
 
           <div className="grid gap-5 sm:grid-cols-2">
-            {fields.map((field) => {
+            {fields.map((field, idx) => {
+              if (field.blockType === 'message') {
+                const msg = plainText(field.message);
+                if (!msg) return null;
+                return (
+                  <p
+                    key={field.id ?? `msg-${idx}`}
+                    className="t-body-sm text-[var(--muted)] sm:col-span-2"
+                  >
+                    {msg}
+                  </p>
+                );
+              }
               if (!field.name) return null;
               const name = field.name;
               const id = `${uid}-${name}`;
               const error = errors[name];
               const type = field.blockType;
+              const defaultText = typeof field.defaultValue === 'string' ? field.defaultValue : undefined;
 
               return (
                 <div
@@ -286,6 +328,7 @@ export function DemoForm({
                         <Textarea
                           id={id}
                           name={name}
+                          defaultValue={defaultText}
                           required={field.required}
                           aria-invalid={!!error}
                           aria-describedby={error ? `${id}-error` : undefined}
@@ -318,6 +361,7 @@ export function DemoForm({
                         <Input
                           id={id}
                           name={name}
+                          defaultValue={defaultText}
                           required={field.required}
                           aria-invalid={!!error}
                           aria-describedby={error ? `${id}-error` : undefined}
@@ -333,7 +377,11 @@ export function DemoForm({
                                   ? 'email'
                                   : name === 'city'
                                     ? 'address-level2'
-                                    : undefined
+                                    : type === 'country'
+                                      ? 'country-name'
+                                      : type === 'state'
+                                        ? 'address-level1'
+                                        : undefined
                           }
                           dir={name === 'phone' || type === 'email' ? 'ltr' : undefined}
                         />
@@ -364,13 +412,18 @@ export function DemoForm({
                 htmlFor={`${uid}-consent`}
                 className="cursor-pointer font-normal leading-relaxed text-[var(--foreground-body)]"
               >
-                {t.consent}{' '}
-                <Link
-                  href={privacyHref}
-                  className="text-[var(--foreground)] underline underline-offset-4 hover:text-[var(--accent)]"
-                >
-                  {t.privacy}
-                </Link>
+                {mode === 'cms' ? t.formConsent : t.consent}
+                {hasPrivacy && (
+                  <>
+                    {' '}
+                    <Link
+                      href={privacyHref}
+                      className="text-[var(--foreground)] underline underline-offset-4 hover:text-[var(--accent)]"
+                    >
+                      {t.privacy}
+                    </Link>
+                  </>
+                )}
               </Label>
             </div>
             {errors.consent && (

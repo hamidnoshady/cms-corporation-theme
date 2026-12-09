@@ -1,6 +1,6 @@
 import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { proxyGet, proxyQuery } from '../src/lib/cms/proxy';
+import { proxyGet, proxyMutate, proxyQuery } from '../src/lib/cms/proxy';
 
 /**
  * `proxiesApi: true` (THEME_API §17b) makes this container answer CMS-owned
@@ -139,4 +139,30 @@ test('without CMS credentials the proxy answers 404 instead of demo content', as
   delete process.env.ESHOBE_CMS_URL;
   assert.equal((await api('pages')).status, 404);
   assert.deepEqual(calls, []);
+});
+
+test('proxies single-segment globals (/api/header, /api/footer) and /api/slot/:key', async () => {
+  for (const [path, upstream] of [
+    ['header', '/api/header'],
+    ['footer', '/api/footer'],
+    ['slot/home', '/api/slot/home'],
+  ] as const) {
+    const res = await api(path);
+    assert.equal(res.status, 200, path);
+    assert.equal(calls.at(-1)?.split('?')[0], `https://cms.example.test${upstream}`);
+  }
+  assert.equal((await api('slot')).status, 404);
+});
+
+test('proxyMutate returns 403 showcase-read-only in showcase mode and 405 otherwise', async () => {
+  delete process.env.ESHOBE_SHOWCASE;
+  const standard = proxyMutate();
+  assert.equal(standard.status, 405);
+  assert.equal(standard.headers.get('allow'), 'GET, HEAD');
+
+  process.env.ESHOBE_SHOWCASE = 'true';
+  const showcase = proxyMutate();
+  assert.equal(showcase.status, 403);
+  assert.deepEqual(await showcase.json(), { ok: false, error: 'showcase-read-only' });
+  delete process.env.ESHOBE_SHOWCASE;
 });

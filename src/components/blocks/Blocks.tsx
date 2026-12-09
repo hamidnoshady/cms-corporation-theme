@@ -11,9 +11,9 @@ import {
   safeHref,
   settingBool,
 } from '@/lib/cms/urls';
-import { leadConfigured } from '@/lib/integrations/leads';
-import { leadFields } from '@/lib/integrations/form-schema';
-import { RichText } from './RichText';
+import { cmsFormConfigured, leadConfigured } from '@/lib/integrations/leads';
+import { cmsFormFields, leadFields } from '@/lib/integrations/form-schema';
+import { plainText, RichText } from './RichText';
 import { MediaFigure } from './MediaFigure';
 import { GalleryGrid } from './GalleryGrid';
 import { DemoForm } from '../forms/DemoForm';
@@ -68,15 +68,28 @@ const columns = (value: Block['columns']) =>
       : 'sm:grid-cols-2 lg:grid-cols-3';
 
 export function LeadSection({ snap, form = snap.form }: { snap: Snapshot; form?: FormDoc | null }) {
+  const hasPrivacy = Boolean(snap.demo || snap.pages.privacy);
+  const useBizamiz = leadConfigured() && hasPrivacy;
+  const useCms = !useBizamiz && cmsFormConfigured() && Boolean(form?.id);
+  const mode: 'bizamiz' | 'cms' = useCms ? 'cms' : 'bizamiz';
+  const fields =
+    useCms || (!useBizamiz && form?.fields?.length)
+      ? cmsFormFields(form)
+      : leadFields(form, snap.locale);
+  const ready = (useBizamiz || useCms) && !snap.preview && !snap.showcase && fields.length > 0;
+
   return (
     <DemoForm
       locale={snap.locale}
-      fields={leadFields(form, snap.locale)}
-      ready={leadConfigured() && !snap.preview && !snap.showcase && (snap.demo || !!snap.pages.privacy)}
+      fields={fields}
+      ready={ready}
       showcase={snap.showcase}
+      mode={mode}
+      hasPrivacy={hasPrivacy}
       privacyHref={localePath('/privacy', snap.locale, snap.site.defaultLocale)}
       formId={form?.id}
       submitLabel={form?.submitButtonLabel}
+      confirmationMessage={plainText(form?.confirmationMessage) || undefined}
     />
   );
 }
@@ -126,7 +139,7 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
               <div className="feature-number">
                 {typeof item.icon === 'object' && mediaSrc(item.icon) ? (
                   <span className="w-8">
-                    <MediaFigure media={item.icon} />
+                    <MediaFigure media={item.icon} preferredSize="thumbnail" />
                   </span>
                 ) : (
                   formatNumber(i + 1, locale, { minimumIntegerDigits: 2 })
@@ -144,7 +157,11 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
       return (
         <figure className={sizeClass} data-gsap-item>
           <div className="product-frame">
-            <MediaFigure media={block.media} aspect={block.aspect} />
+            <MediaFigure
+              media={block.media}
+              aspect={block.aspect}
+              preferredSize={block.size === 'full' ? undefined : 'large'}
+            />
           </div>
           {block.caption && (
             <figcaption className="mt-5">
@@ -219,7 +236,7 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
                   <figcaption className="mt-6 flex items-center gap-3">
                     {typeof item.avatar === 'object' && mediaSrc(item.avatar) && (
                       <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[var(--border)]">
-                        <MediaFigure media={item.avatar} aspect="1/1" />
+                        <MediaFigure media={item.avatar} aspect="1/1" preferredSize="thumbnail" />
                       </span>
                     )}
                     <span>
@@ -306,7 +323,7 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
         <div className="flex flex-wrap items-center justify-center gap-10" data-gsap-item>
           {block.logos?.map((media, i) => (
             <div className="max-w-32 opacity-80 transition-opacity hover:opacity-100" key={i}>
-              <MediaFigure media={media} />
+              <MediaFigure media={media} preferredSize="thumbnail" />
             </div>
           ))}
         </div>
@@ -328,7 +345,7 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
             <Card key={i} data-gsap-item className="overflow-hidden">
               {member.photo && (
                 <div className="border-b border-[var(--border)] bg-[var(--background-soft)]">
-                  <MediaFigure media={member.photo} aspect="4/3" />
+                  <MediaFigure media={member.photo} aspect="4/3" preferredSize="medium" />
                 </div>
               )}
               <CardHeader>
@@ -442,7 +459,7 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
                 >
                   {typeof doc.meta?.image === 'object' && mediaSrc(doc.meta.image) && (
                     <div className="border-b border-[var(--border)] bg-[var(--background-soft)]">
-                      <MediaFigure media={doc.meta.image as Media} aspect="16/9" />
+                      <MediaFigure media={doc.meta.image as Media} aspect="16/9" preferredSize="medium" />
                     </div>
                   )}
                   <CardHeader className="flex-1">

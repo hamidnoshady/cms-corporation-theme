@@ -188,12 +188,19 @@ async function loadMenuByLocation(
         limit: 1,
       },
       preview,
+      { staleOnError: !preview },
     ),
   );
   const menu = res?.docs?.[0];
   if (!menu || !belongsToSite(menu, site)) return [];
   return resolveMenuTree(menu, site, locale);
 }
+
+const SLOT_BINDING_ALIASES: Partial<Record<SlotKey, string[]>> = {
+  home: ['homePage'],
+  about: ['aboutPage'],
+  demo: ['contact', 'contactPage'],
+};
 
 export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snapshot> => {
   const site = await getSite();
@@ -203,6 +210,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
   if (!cmsEnabled()) return demoSnapshot(locale);
   const preview = await isPreviewRequest();
   const showcase = showcaseEnabled();
+  const cacheOpt = { staleOnError: !preview };
 
   if (isSiteSuspended(site)) {
     return {
@@ -226,8 +234,16 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
   }
 
   const bindings = site.themeRuntime?.bindings ?? {};
+  const resolveSlotBinding = (slot: SlotKey) => {
+    if (bindings[slot]?.id) return bindings[slot];
+    for (const alias of SLOT_BINDING_ALIASES[slot] ?? []) {
+      if (bindings[alias]?.id) return bindings[alias];
+    }
+    return null;
+  };
+
   const page = async (slot: SlotKey) => {
-    const ref = bindings[slot];
+    const ref = resolveSlotBinding(slot);
     let doc: PageDoc | null;
     if (ref?.id) {
       if (ref.type !== 'page') return null;
@@ -236,6 +252,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
           `/api/pages/${encodeURIComponent(ref.id)}`,
           { locale, fallbackLocale: 'false', depth: 2, draft: preview },
           preview,
+          cacheOpt,
         ),
       );
     } else {
@@ -251,6 +268,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
             limit: 1,
           },
           preview,
+          cacheOpt,
         ),
       );
       doc = result?.docs?.[0] ?? null;
@@ -277,6 +295,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
         '/api/globals/header',
         { locale, fallbackLocale: 'false', depth: 1 },
         preview,
+        cacheOpt,
       ),
     ),
     optional(
@@ -284,6 +303,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
         '/api/globals/footer',
         { locale, fallbackLocale: 'false', depth: 1 },
         preview,
+        cacheOpt,
       ),
     ),
     loadMenuByLocation(site, 'header', locale, preview),
@@ -294,6 +314,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
             `/api/forms/${encodeURIComponent(bindings.demoForm.id)}`,
             { locale, fallbackLocale: 'false', depth: 1 },
             preview,
+            cacheOpt,
           ),
         )
       : null,
@@ -303,6 +324,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
             `/api/media/${encodeURIComponent(bindings.productMedia.id)}`,
             { locale, depth: 0 },
             preview,
+            cacheOpt,
           ),
         )
       : null,
@@ -311,6 +333,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
         '/api/categories',
         { locale, fallbackLocale: 'false', depth: 1, limit: 50 },
         preview,
+        cacheOpt,
       ),
     ),
     optional(
@@ -325,6 +348,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
           sort: '-publishedAt',
         },
         preview,
+        cacheOpt,
       ),
     ),
     optional(
@@ -332,6 +356,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
         '/api/content-type-definitions',
         { locale, fallbackLocale: 'false', depth: 1, limit: 24 },
         preview,
+        cacheOpt,
       ),
     ),
     optional(
@@ -339,6 +364,7 @@ export const loadSnapshot = cache(async (preferredLocale?: Locale): Promise<Snap
         '/api/taxonomy-definitions',
         { locale, fallbackLocale: 'false', depth: 0, limit: 24 },
         preview,
+        cacheOpt,
       ),
     ),
   ]);

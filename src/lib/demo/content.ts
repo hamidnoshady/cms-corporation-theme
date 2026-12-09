@@ -164,7 +164,7 @@ export function demoSnapshot(locale: Locale): Snapshot {
           'تصویر مرجع محصول با منوی نمونه؛ دادهٔ فروش زنده نیست و ظاهر نسخهٔ جاری ممکن است متفاوت باشد.',
         productCaptionEn:
           'Product reference with a sample menu. Not live sales data; the current release may look different.',
-        defaultTheme: 'system',
+        defaultTheme: 'dark',
         showFooterLocaleSwitcher: true,
         footerNoteFa: 'از منو تا پایان شیفت؛ یک گفت‌وگو برای پیدا کردن مسیر مناسب کسب‌وکار شما.',
         footerNoteEn:

@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import type { Media } from '@/lib/cms/types';
-import { mediaSrc } from '@/lib/cms/urls';
+import { mediaVariant, type MediaSizeKey } from '@/lib/cms/urls';
 import { cn } from '@/lib/utils';
 
 const ASPECT_CLASSES: Record<string, string> = {
@@ -16,24 +16,26 @@ export function MediaFigure({
   media,
   priority = false,
   aspect,
+  preferredSize,
   className = '',
 }: {
   media?: Media | string | null;
   priority?: boolean;
   aspect?: string;
+  preferredSize?: MediaSizeKey;
   className?: string;
 }) {
-  const src = mediaSrc(media);
-  if (!src || !media || typeof media === 'string') return null;
+  const resolved = mediaVariant(media, preferredSize);
+  if (!resolved || !media || typeof media === 'string') return null;
 
   const aspectClass = aspect && ASPECT_CLASSES[aspect] ? ASPECT_CLASSES[aspect] : 'object-contain';
 
   return (
     <Image
-      src={src}
+      src={resolved.src}
       alt={media.alt ?? ''}
-      width={media.width && media.width > 0 ? media.width : 1500}
-      height={media.height && media.height > 0 ? media.height : 1000}
+      width={resolved.width}
+      height={resolved.height}
       sizes="(max-width: 640px) 100vw, (max-width: 1200px) 90vw, 1104px"
       priority={priority}
       loading={priority ? 'eager' : undefined}

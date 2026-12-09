@@ -4,19 +4,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { ArrowUpRight, ChevronDown, Menu, Monitor, Moon, Search, Sun } from 'lucide-react';
+import { ChevronDown, Globe, Menu, Moon, Search, Sun } from 'lucide-react';
 import { useTheme } from '../theme/ThemeProvider';
 import { getDict } from '@/lib/i18n/dict';
 import { localePath } from '@/lib/cms/urls';
 import type { Locale, NavTreeItem } from '@/lib/cms/types';
-import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { SearchModal } from './SearchModal';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,7 +30,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
-import { Separator } from '@/components/ui/separator';
 
 export type NavLink = {
   key?: string;
@@ -49,6 +41,15 @@ export type NavLink = {
   children?: NavTreeItem[];
 };
 
+function isLinkActive(currentPath: string | null, href: string): boolean {
+  if (!currentPath) return false;
+  const cleanHref = href.split(/[?#]/)[0];
+  if (cleanHref === '/' || cleanHref === '/en' || cleanHref === '/fa') {
+    return currentPath === cleanHref;
+  }
+  return currentPath === cleanHref || currentPath.startsWith(`${cleanHref}/`);
+}
+
 export function Header({
   name,
   logo,
@@ -56,7 +57,6 @@ export function Header({
   darkLogo,
   compactLogo,
   nav,
-  cta,
   locale,
   defaultLocale,
   locales,
@@ -67,298 +67,372 @@ export function Header({
   darkLogo?: string | null;
   compactLogo?: string | null;
   nav: NavLink[];
-  cta: NavLink;
+  cta?: NavLink;
   locale: Locale;
   defaultLocale: Locale;
   locales: Locale[];
 }) {
   const t = getDict(locale);
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const path = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const activeLogoLight = lightLogo ?? logo;
   const activeLogoDark = darkLogo ?? logo;
-  const mobileLogo = compactLogo ?? activeLogoLight;
+  const mobileLogo = compactLogo ?? activeLogoDark ?? activeLogoLight;
 
-  const renderPreferences = (idPrefix: string) => (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select
-        value={theme}
-        onValueChange={(value) => setTheme(value as 'light' | 'dark' | 'system')}
-      >
-        <SelectTrigger
-          id={`${idPrefix}-theme`}
-          aria-label={t.theme}
-          className="h-11 w-[112px] border-[var(--border)] bg-[var(--background)] text-[13px] font-medium"
-        >
-          <SelectValue placeholder={t.theme} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="light">
-            <span className="inline-flex items-center gap-2">
-              <Sun size={14} strokeWidth={1.5} aria-hidden="true" />
-              {t.light}
-            </span>
-          </SelectItem>
-          <SelectItem value="dark">
-            <span className="inline-flex items-center gap-2">
-              <Moon size={14} strokeWidth={1.5} aria-hidden="true" />
-              {t.dark}
-            </span>
-          </SelectItem>
-          <SelectItem value="system">
-            <span className="inline-flex items-center gap-2">
-              <Monitor size={14} strokeWidth={1.5} aria-hidden="true" />
-              {t.system}
-            </span>
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      {locales.length > 1 && (
-        <Button asChild variant="ghost" size="sm">
-          <a
-            href={localePath(path, locale === 'fa' ? 'en' : 'fa', defaultLocale)}
-            hrefLang={locale === 'fa' ? 'en' : 'fa'}
-            lang={locale === 'fa' ? 'en' : 'fa'}
-            aria-label={locale === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
-            onClick={() => setSheetOpen(false)}
-          >
-            {locale === 'fa' ? 'EN' : 'فارسی'}
-          </a>
-        </Button>
-      )}
-    </div>
-  );
+  const themeToggleLabel = resolvedTheme === 'dark' ? t.switchToLight : t.switchToDark;
+  const altLocale: Locale = locale === 'fa' ? 'en' : 'fa';
+  const altLocaleHref = localePath(path || '/', altLocale, defaultLocale);
 
   return (
-    <header className="site-header">
-      <div className="page-shell flex h-16 items-center justify-between gap-4" data-wide="true">
-        <Link
-          href={localePath('/', locale, defaultLocale)}
-          className="wordmark shrink-0 whitespace-nowrap"
-          aria-label={`${name} — ${t.home}`}
-        >
-          {activeLogoLight ? (
-            <>
-              <Image
-                unoptimized
-                referrerPolicy="no-referrer"
-                src={activeLogoLight}
-                alt=""
-                width={32}
-                height={32}
-                className="hidden h-8 w-auto max-w-28 object-contain sm:block dark:hidden"
-              />
-              {activeLogoDark && (
-                <Image
-                  unoptimized
-                  referrerPolicy="no-referrer"
-                  src={activeLogoDark}
-                  alt=""
-                  width={32}
-                  height={32}
-                  className="hidden h-8 w-auto max-w-28 object-contain sm:dark:block"
-                />
-              )}
-              {mobileLogo && (
-                <Image
-                  unoptimized
-                  referrerPolicy="no-referrer"
-                  src={mobileLogo}
-                  alt=""
-                  width={28}
-                  height={28}
-                  className="h-7 w-auto max-w-20 object-contain sm:hidden"
-                />
-              )}
-            </>
-          ) : (
-            <span className="brand-mark" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-          )}
-          <span>{name}</span>
-        </Link>
-
-        <nav aria-label={t.menu} className="hidden lg:flex items-center gap-1">
-          {nav.map((item, i) =>
-            item.children && item.children.length > 0 ? (
-              <DropdownMenu key={item.key ?? `${item.href}-${i}`}>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="t-nav gap-1.5">
-                    {item.label}
-                    <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align={locale === 'fa' ? 'end' : 'start'}>
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href={item.href}
-                      className="font-medium"
-                      target={item.newTab ? '_blank' : undefined}
-                      rel={item.newTab ? 'noopener noreferrer' : undefined}
-                    >
-                      {item.label}
-                    </Link>
-                  </DropdownMenuItem>
-                  {item.children.map((child) => (
-                    <DropdownMenuItem key={child.key} asChild>
-                      <Link
-                        href={child.href}
-                        target={child.newTab ? '_blank' : undefined}
-                        rel={child.newTab ? 'noopener noreferrer' : undefined}
-                      >
-                        {child.label}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <Button
-                key={item.key ?? `${item.href}-${i}`}
-                asChild
-                variant="ghost"
-                className="t-nav"
-              >
-                <Link
-                  href={item.href}
-                  aria-current={path === item.href ? 'page' : undefined}
-                  target={item.newTab ? '_blank' : undefined}
-                  rel={item.newTab ? 'noopener noreferrer' : undefined}
-                >
-                  {item.label}
-                </Link>
-              </Button>
-            ),
-          )}
-        </nav>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="hidden sm:inline-flex"
-          >
+    <>
+      <header className="site-header">
+        <div className="page-shell flex h-16 items-center justify-between gap-4 sm:gap-6">
+          {/* Start: Brand wordmark + Desktop primary navigation aligned to page grid */}
+          <div className="flex min-w-0 items-center gap-6 lg:gap-8">
             <Link
-              href={localePath('/search', locale, defaultLocale)}
+              href={localePath('/', locale, defaultLocale)}
+              className="wordmark shrink-0 whitespace-nowrap text-[var(--foreground)] transition-opacity duration-200 hover:opacity-80"
+              aria-label={`${name} — ${t.home}`}
+            >
+              {activeLogoLight ? (
+                <>
+                  <Image
+                    unoptimized
+                    referrerPolicy="no-referrer"
+                    src={activeLogoLight}
+                    alt=""
+                    width={28}
+                    height={28}
+                    className="hidden h-7 w-auto max-w-24 object-contain sm:block dark:hidden"
+                  />
+                  {activeLogoDark && (
+                    <Image
+                      unoptimized
+                      referrerPolicy="no-referrer"
+                      src={activeLogoDark}
+                      alt=""
+                      width={28}
+                      height={28}
+                      className="hidden h-7 w-auto max-w-24 object-contain sm:dark:block"
+                    />
+                  )}
+                  {mobileLogo && (
+                    <Image
+                      unoptimized
+                      referrerPolicy="no-referrer"
+                      src={mobileLogo}
+                      alt=""
+                      width={26}
+                      height={26}
+                      className="h-6 w-auto max-w-20 object-contain sm:hidden"
+                    />
+                  )}
+                </>
+              ) : (
+                <span className="brand-mark" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              )}
+              <span className="truncate">{name}</span>
+            </Link>
+
+            {nav.length > 0 && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="hidden h-4 w-px shrink-0 bg-[var(--border)] lg:block"
+                />
+                <nav aria-label={t.menu} className="hidden items-center gap-1 lg:flex">
+                  {nav.map((item, i) => {
+                    const active = isLinkActive(path, item.href);
+                    if (item.children && item.children.length > 0) {
+                      const childActive =
+                        active || item.children.some((c) => isLinkActive(path, c.href));
+                      return (
+                        <DropdownMenu key={item.key ?? `${item.href}-${i}`}>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              data-active={childActive ? 'true' : undefined}
+                              className={`group relative inline-flex h-16 items-center gap-1.5 whitespace-nowrap px-3 t-nav transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--accent)] ${
+                                childActive
+                                  ? 'text-[var(--foreground)] after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:bg-[var(--foreground)]'
+                                  : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+                              }`}
+                            >
+                              <span>{item.label}</span>
+                              <ChevronDown
+                                size={14}
+                                strokeWidth={1.5}
+                                aria-hidden="true"
+                                className="transition-transform duration-200 group-data-[state=open]:rotate-180"
+                              />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align={locale === 'fa' ? 'end' : 'start'}
+                            sideOffset={0}
+                            className="min-w-[13.5rem] rounded-t-none border-t-0"
+                          >
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={item.href}
+                                className="font-medium text-[var(--foreground)]"
+                                target={item.newTab ? '_blank' : undefined}
+                                rel={item.newTab ? 'noopener noreferrer' : undefined}
+                              >
+                                {item.label}
+                              </Link>
+                            </DropdownMenuItem>
+                            {item.children.map((child) => (
+                              <DropdownMenuItem key={child.key} asChild>
+                                <Link
+                                  href={child.href}
+                                  className="text-[var(--muted)] hover:text-[var(--foreground)]"
+                                  target={child.newTab ? '_blank' : undefined}
+                                  rel={child.newTab ? 'noopener noreferrer' : undefined}
+                                >
+                                  {child.label}
+                                </Link>
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    }
+
+                    return (
+                      <Link
+                        key={item.key ?? `${item.href}-${i}`}
+                        href={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        target={item.newTab ? '_blank' : undefined}
+                        rel={item.newTab ? 'noopener noreferrer' : undefined}
+                        className={`relative inline-flex h-16 items-center whitespace-nowrap px-3 t-nav transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[var(--accent)] ${
+                          active
+                            ? 'text-[var(--foreground)] after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:bg-[var(--foreground)]'
+                            : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </>
+            )}
+          </div>
+
+          {/* End: Compact flush utility controls (Modal search, Light/Dark icon, Locale, Mobile menu) */}
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
               aria-label={t.search}
+              aria-haspopup="dialog"
+              aria-expanded={searchOpen}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--muted)] transition-colors duration-200 hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <Search size={18} strokeWidth={1.5} aria-hidden="true" />
-            </Link>
-          </Button>
-          <div className="hidden lg:block">{renderPreferences('desktop')}</div>
-          <Button asChild className="hidden sm:inline-flex">
-            <Link href={cta.href} data-analytics-event={cta.event}>
-              {cta.label}
-              <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
-            </Link>
-          </Button>
+            </button>
 
-          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="lg:hidden"
-                aria-label={t.openMenu}
-              >
-                <Menu size={22} strokeWidth={1.5} aria-hidden="true" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side={locale === 'fa' ? 'left' : 'right'}
-              closeLabel={t.close}
-              className="flex flex-col justify-between overflow-y-auto"
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={themeToggleLabel}
+              title={themeToggleLabel}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--muted)] transition-colors duration-200 hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <div>
-                <SheetHeader>
-                  <SheetTitle>{name}</SheetTitle>
-                  <SheetDescription className="sr-only">{t.menu}</SheetDescription>
-                </SheetHeader>
-                <nav aria-label={t.menu} className="mt-6 flex flex-col gap-1">
-                  {nav.map((item, i) =>
-                    item.children && item.children.length > 0 ? (
-                      <Accordion key={item.key ?? `${item.href}-${i}`} type="single" collapsible>
-                        <AccordionItem value={item.key ?? `nav-${i}`} className="border-b-0">
-                          <AccordionTrigger className="py-3 text-sm font-medium">
-                            {item.label}
-                          </AccordionTrigger>
-                          <AccordionContent className="pb-2 pe-0 ps-4">
-                            <div className="flex flex-col gap-1">
-                              <Button asChild variant="ghost" className="justify-start">
-                                <Link href={item.href} onClick={() => setSheetOpen(false)}>
-                                  {item.label}
-                                </Link>
-                              </Button>
-                              {item.children.map((child) => (
-                                <Button
-                                  key={child.key}
-                                  asChild
-                                  variant="ghost"
-                                  className="justify-start text-[var(--muted)]"
-                                >
-                                  <Link href={child.href} onClick={() => setSheetOpen(false)}>
-                                    {child.label}
+              <Sun size={18} strokeWidth={1.5} aria-hidden="true" className="hidden dark:block" />
+              <Moon size={18} strokeWidth={1.5} aria-hidden="true" className="block dark:hidden" />
+            </button>
+
+            {locales.length > 1 && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="mx-1 hidden h-4 w-px bg-[var(--border)] lg:block"
+                />
+                <a
+                  href={altLocaleHref}
+                  hrefLang={altLocale}
+                  lang={altLocale}
+                  aria-label={locale === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
+                  className="hidden h-11 items-center justify-center whitespace-nowrap rounded-[var(--radius-md)] px-2.5 text-[13px] font-medium text-[var(--muted)] transition-colors duration-200 hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] lg:inline-flex"
+                >
+                  {locale === 'fa' ? 'EN' : 'فارسی'}
+                </a>
+              </>
+            )}
+
+            <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t.openMenu}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--muted)] transition-colors duration-200 hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] lg:hidden"
+                >
+                  <Menu size={20} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </SheetTrigger>
+              <SheetContent
+                side={locale === 'fa' ? 'left' : 'right'}
+                closeLabel={t.close}
+                className="flex flex-col justify-between overflow-y-auto p-0"
+              >
+                <div>
+                  <SheetHeader className="min-h-16 justify-center border-b border-[var(--border)] px-6 py-3 pe-16">
+                    <SheetTitle className="flex items-center gap-2.5 text-base font-semibold">
+                      <span className="brand-mark scale-90" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span className="truncate">{name}</span>
+                    </SheetTitle>
+                    <SheetDescription className="sr-only">{t.menu}</SheetDescription>
+                  </SheetHeader>
+
+                  <nav
+                    aria-label={t.menu}
+                    className="divide-y divide-[var(--border)] border-b border-[var(--border)] px-6"
+                  >
+                    {nav.map((item, i) => {
+                      const active = isLinkActive(path, item.href);
+                      if (item.children && item.children.length > 0) {
+                        return (
+                          <Accordion
+                            key={item.key ?? `${item.href}-${i}`}
+                            type="single"
+                            collapsible
+                          >
+                            <AccordionItem value={item.key ?? `nav-${i}`} className="border-b-0">
+                              <AccordionTrigger className="min-h-12 py-3 text-[15px] font-medium text-[var(--foreground)] hover:no-underline">
+                                {item.label}
+                              </AccordionTrigger>
+                              <AccordionContent className="pb-3 pe-0 ps-4">
+                                <div className="flex flex-col gap-0.5 border-s border-[var(--border)] ps-3">
+                                  <Link
+                                    href={item.href}
+                                    onClick={() => setSheetOpen(false)}
+                                    className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--foreground)] transition-colors hover:text-[var(--accent)]"
+                                  >
+                                    {item.label}
                                   </Link>
-                                </Button>
-                              ))}
-                            </div>
-                          </AccordionContent>
-                        </AccordionItem>
-                      </Accordion>
-                    ) : (
-                      <Button
-                        key={item.key ?? `${item.href}-${i}`}
-                        asChild
-                        variant="ghost"
-                        className="h-12 justify-start text-base"
-                      >
+                                  {item.children.map((child) => (
+                                    <Link
+                                      key={child.key}
+                                      href={child.href}
+                                      onClick={() => setSheetOpen(false)}
+                                      className="inline-flex min-h-11 items-center text-sm text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+                                    >
+                                      {child.label}
+                                    </Link>
+                                  ))}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          </Accordion>
+                        );
+                      }
+
+                      return (
                         <Link
+                          key={item.key ?? `${item.href}-${i}`}
                           href={item.href}
-                          aria-current={path === item.href ? 'page' : undefined}
+                          aria-current={active ? 'page' : undefined}
                           onClick={() => setSheetOpen(false)}
+                          className={`flex min-h-12 items-center justify-between py-2 text-[15px] font-medium transition-colors ${
+                            active
+                              ? 'text-[var(--foreground)]'
+                              : 'text-[var(--muted)] hover:text-[var(--foreground)]'
+                          }`}
                         >
-                          {item.label}
+                          <span>{item.label}</span>
+                          {active && (
+                            <span
+                              aria-hidden="true"
+                              className="h-1.5 w-1.5 rounded-full bg-[var(--foreground)]"
+                            />
+                          )}
                         </Link>
-                      </Button>
-                    ),
-                  )}
-                  <Button asChild variant="ghost" className="h-12 justify-start text-base">
-                    <Link
-                      href={localePath('/search', locale, defaultLocale)}
-                      onClick={() => setSheetOpen(false)}
+                      );
+                    })}
+                  </nav>
+                </div>
+
+                {/* Mobile drawer footer utility strip */}
+                <div className="border-t border-[var(--border)] bg-[var(--background-soft)] px-6 py-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSheetOpen(false);
+                        setTimeout(() => setSearchOpen(true), 80);
+                      }}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-[var(--foreground-body)] transition-colors hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)]"
                     >
                       <Search size={16} strokeWidth={1.5} aria-hidden="true" />
-                      {t.search}
-                    </Link>
-                  </Button>
-                </nav>
-                <div className="mt-6">
-                  <Button asChild size="lg" className="w-full">
-                    <Link
-                      href={cta.href}
-                      data-analytics-event={cta.event}
-                      onClick={() => setSheetOpen(false)}
-                    >
-                      {cta.label}
-                      <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
-                    </Link>
-                  </Button>
+                      <span>{t.search}</span>
+                    </button>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={toggleTheme}
+                        aria-label={themeToggleLabel}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--muted)] transition-colors hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)]"
+                      >
+                        <Sun
+                          size={18}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="hidden dark:block"
+                        />
+                        <Moon
+                          size={18}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="block dark:hidden"
+                        />
+                      </button>
+
+                      {locales.length > 1 && (
+                        <a
+                          href={altLocaleHref}
+                          hrefLang={altLocale}
+                          lang={altLocale}
+                          aria-label={
+                            locale === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'
+                          }
+                          onClick={() => setSheetOpen(false)}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)]"
+                        >
+                          <Globe size={15} strokeWidth={1.5} aria-hidden="true" />
+                          <span>{locale === 'fa' ? 'EN' : 'فارسی'}</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <div className="pt-6">
-                <Separator className="mb-6" />
-                {renderPreferences('mobile')}
-              </div>
-            </SheetContent>
-          </Sheet>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      <SearchModal
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        locale={locale}
+        defaultLocale={defaultLocale}
+        nav={nav}
+      />
+    </>
   );
 }

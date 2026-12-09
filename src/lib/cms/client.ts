@@ -21,6 +21,8 @@ import {
 export { CmsError } from './errors';
 
 const descriptorCache = new StaleCache();
+const contentCache = new StaleCache(30_000, 300_000, 256);
+const datasetRevisions = new Map<string, string>();
 
 export const cmsEnabled = () => cmsConfigured();
 export const showcaseEnabled = () => process.env.ESHOBE_SHOWCASE === 'true';
@@ -31,6 +33,10 @@ export const demoEnabled = () =>
 export const cmsTag = () =>
   `cms:${createHash('sha256').update(`${cmsUrlRaw()}|${cmsKey()}`).digest('hex').slice(0, 24)}`;
 export const published = { 'where[_status][equals]': 'published', draft: 'false' } as const;
+
+export function getDatasetRevision(): string | null {
+  return datasetRevisions.get(cmsTag()) ?? null;
+}
 
 export type CmsMode = 'cms' | 'demo' | 'unconfigured' | 'invalid';
 /** Reported by liveness/readiness; never triggers a network call. */
@@ -57,6 +63,8 @@ export function cmsConfigIssue(): string | null {
 
 export function invalidateCmsCache() {
   descriptorCache.invalidate();
+  contentCache.invalidate();
+  datasetRevisions.delete(cmsTag());
 }
 
 /** A logged, fail-closed error for a rejected or missing CMS configuration. */
@@ -116,6 +124,7 @@ export function cmsFailureError(
 }
 
 export type Query = Record<string, string | number | boolean | undefined>;
+export type CmsGetOptions = { staleOnError?: boolean };
 
 const validPath = (path: string) =>
   path.startsWith('/api/') &&
@@ -166,7 +175,12 @@ async function request(
   return res;
 }
 
-export async function cmsGet<T>(path: string, query?: Query, draft = false): Promise<T> {
+export async function cmsGet<T>(
+  path: string,
+  query?: Query,
+  draft = false,
+  options?: CmsGetOptions,
+): Promise<T> {
   const correlationId = newCorrelationId();
   const { base, origin } = requireCmsOrigin(correlationId);
   if (!validPath(path)) {
@@ -191,6 +205,14 @@ export async function cmsGet<T>(path: string, query?: Query, draft = false): Pro
           : { cache: 'force-cache' as const, next: { revalidate: 30, tags: [cmsTag()] } }),
       },
     );
+    if (path === '/api/site') {
+      const rev = res.headers.get('x-eshobe-dataset-revision');
+      if (rev && /^[A-Za-z0-9._:@/-]{1,128}$/.test(rev)) {
+        datasetRevisions.set(cmsTag(), rev);
+      } else {
+        datasetRevisions.delete(cmsTag());
+      }
+    }
     try {
       return (await res.json()) as T;
     } catch {
@@ -205,11 +227,50 @@ export async function cmsGet<T>(path: string, query?: Query, draft = false): Pro
       throw new CmsError('invalid_response', correlationId, res.status);
     }
   };
+  const cacheKey = `${cmsTag()}:${base}${path}?${search}`;
   // Descriptor responses authenticated by a site key are private upstream; safe
   // process caching must include the credential hash, never a caller's ?site.
-  return path === '/api/site' && !draft
-    ? descriptorCache.get(`${cmsTag()}:${base}${path}?${search}`, load)
-    : load();
+  if (path === '/api/site' && !draft) {
+    return descriptorCache.get(cacheKey, load);
+  }
+  if (options?.staleOnError && !draft) {
+    return contentCache.get(cacheKey, load);
+  }
+  return load();
+}
+
+export async function cmsPost<T>(path: string, body: unknown): Promise<T> {
+  const correlationId = newCorrelationId();
+  const { base, origin } = requireCmsOrigin(correlationId);
+  if (!validPath(path)) {
+    reportCmsFailure({ failure: 'request_invalid', correlationId, origin, path });
+    throw new CmsError('request_invalid', correlationId);
+  }
+  const res = await request(new URL(origin), base, path, '', correlationId, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cmsKey()}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(5000),
+    redirect: 'error',
+    cache: 'no-store',
+  });
+  try {
+    return (await res.json()) as T;
+  } catch {
+    reportCmsFailure({
+      failure: 'invalid_response',
+      correlationId,
+      origin,
+      path,
+      upstreamStatus: res.status,
+      cause: 'invalid json',
+    });
+    throw new CmsError('invalid_response', correlationId, res.status);
+  }
 }
 
 export function siteOrigin() {

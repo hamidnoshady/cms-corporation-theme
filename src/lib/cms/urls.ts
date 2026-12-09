@@ -97,6 +97,57 @@ export function mediaSrc(media: Media | string | null | undefined): string | nul
   }
 }
 
+export type MediaSizeKey = 'thumbnail' | 'card' | 'medium' | 'large' | 'og';
+
+const SIZE_FALLBACKS: Record<MediaSizeKey, MediaSizeKey[]> = {
+  thumbnail: ['thumbnail', 'card', 'medium'],
+  card: ['card', 'medium', 'large'],
+  medium: ['medium', 'card', 'large'],
+  large: ['large', 'medium'],
+  og: ['og', 'large', 'medium'],
+};
+
+/**
+ * Pick a CMS-generated size variant (e.g. `sizes.medium` for grids) when it has
+ * a valid tenant-scoped URL, falling back to the original media URL.
+ */
+export function mediaVariant(
+  media: Media | string | null | undefined,
+  preferredSize?: MediaSizeKey,
+): { src: string; width: number; height: number } | null {
+  if (!media || typeof media === 'string') return null;
+  if (preferredSize && media.sizes) {
+    for (const key of SIZE_FALLBACKS[preferredSize]) {
+      const candidate = media.sizes[key];
+      const src = mediaSrc(candidate);
+      if (src) {
+        return {
+          src,
+          width:
+            candidate?.width && candidate.width > 0
+              ? candidate.width
+              : media.width && media.width > 0
+                ? media.width
+                : 1500,
+          height:
+            candidate?.height && candidate.height > 0
+              ? candidate.height
+              : media.height && media.height > 0
+                ? media.height
+                : 1000,
+        };
+      }
+    }
+  }
+  const src = mediaSrc(media);
+  if (!src) return null;
+  return {
+    src,
+    width: media.width && media.width > 0 ? media.width : 1500,
+    height: media.height && media.height > 0 ? media.height : 1000,
+  };
+}
+
 export function brandingLogos(site: SiteDescriptor) {
   const b = site.branding;
   const primary = mediaSrc(b?.primaryLogo ?? b?.logo);

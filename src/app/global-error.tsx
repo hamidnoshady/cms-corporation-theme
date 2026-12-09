@@ -21,21 +21,38 @@ export default function GlobalError({
     <html lang="fa" dir="rtl">
       <body
         style={{
-          fontFamily: 'system-ui, sans-serif',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          backgroundColor: '#0a0a0a',
+          color: '#ededed',
           padding: '4rem 1.5rem',
-          maxWidth: '48rem',
+          maxWidth: '42rem',
           margin: 'auto',
+          lineHeight: 1.7,
         }}
       >
-        <h1>سرویس موقتاً در دسترس نیست.</h1>
-        <p lang="en" dir="ltr">
+        <h1 style={{ fontSize: '1.75rem', fontWeight: 600, marginBottom: '0.75rem' }}>
+          سرویس موقتاً در دسترس نیست.
+        </h1>
+        <p lang="en" dir="ltr" style={{ color: '#a1a1a1', marginBottom: '1.5rem' }}>
           The site is temporarily unavailable. Please try again.
         </p>
-        <button type="button" onClick={reset} style={{ padding: '1rem', marginBlockStart: '1rem' }}>
+        <button
+          type="button"
+          onClick={reset}
+          style={{
+            padding: '0.75rem 1.25rem',
+            backgroundColor: '#ededed',
+            color: '#0a0a0a',
+            border: 'none',
+            borderRadius: '6px',
+            fontWeight: 500,
+            cursor: 'pointer',
+          }}
+        >
           تلاش دوباره / Retry
         </button>
         {reference && (
-          <p lang="en" dir="ltr" style={{ fontSize: '0.875rem', opacity: 0.7 }}>
+          <p lang="en" dir="ltr" style={{ fontSize: '0.875rem', color: '#888', marginTop: '1.5rem' }}>
             Reference: <code>{reference}</code>
           </p>
         )}

@@ -19,6 +19,7 @@ import {
   searchContent,
   slotForPath,
 } from '@/lib/cms/source';
+import { buildSearchIndex, filterSearchItems } from '@/lib/cms/search';
 import { localePath, pagePath, splitPath } from '@/lib/cms/urls';
 import { getDict } from '@/lib/i18n/dict';
 import { Hero } from '@/components/sections/Hero';
@@ -112,8 +113,8 @@ const resolve = cache(async (path: string[]): Promise<ResolvedRoute> => {
   const defaultLocale = site.defaultLocale ?? 'fa';
   const actual = '/' + parts.map(encodeURIComponent).join('/');
 
-  if (slug === 'blog') {
-    const expected = localePath('/blog', locale, defaultLocale);
+  if (slug === 'blog' || slug === 'posts') {
+    const expected = localePath(`/${slug}`, locale, defaultLocale);
     if (actual !== expected && !snap.preview) permanentRedirect(expected);
     return { kind: 'blog', snap };
   }
@@ -242,12 +243,16 @@ export default async function Page({ params, searchParams }: Props) {
   }
 
   if (result.kind === 'blog') {
+    const sp = (await searchParams) ?? {};
+    const rawCat = Array.isArray(sp.category) ? sp.category[0] : sp.category;
+    const initialCategory = typeof rawCat === 'string' ? rawCat : undefined;
     return (
       <BlogIndex
         posts={snap.posts}
         categories={snap.categories}
         locale={snap.locale}
         defaultLocale={defaultLocale}
+        initialCategory={initialCategory}
       />
     );
   }
@@ -256,7 +261,24 @@ export default async function Page({ params, searchParams }: Props) {
     const sp = (await searchParams) ?? {};
     const rawQ = Array.isArray(sp.q) ? sp.q[0] : sp.q;
     const query = typeof rawQ === 'string' ? rawQ : '';
-    const results = query.trim() ? await searchContent(query, snap) : [];
+    const trimmed = query.trim();
+    const [cmsPosts, customGroups] = trimmed
+      ? await Promise.all([
+          !snap.demo ? searchContent(trimmed, snap) : Promise.resolve([]),
+          Promise.all(
+            snap.contentTypes
+              .filter((ct) => ct.hasArchive !== false)
+              .slice(0, 6)
+              .map(async (contentType) => ({
+                contentType,
+                entries: await getContentEntries(contentType, snap),
+              })),
+          ),
+        ])
+      : [[], []];
+    const results = trimmed
+      ? filterSearchItems(buildSearchIndex(snap, cmsPosts, customGroups), trimmed, 24)
+      : [];
     return (
       <SearchView
         query={query}

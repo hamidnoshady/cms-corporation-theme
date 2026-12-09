@@ -5,12 +5,17 @@ const base = process.env.SMOKE_ORIGIN ?? 'http://127.0.0.1:3000';
 const readyToken = process.env.SMOKE_READY_TOKEN ?? process.env.ESHOBE_REVALIDATE_SECRET;
 for (const path of [
   '/api/health',
+  '/api/site',
+  '/icon.svg',
   '/',
   '/en',
+  '/about',
   '/features',
   '/restaurants',
   '/pricing',
   '/demo',
+  '/blog',
+  '/posts',
   '/robots.txt',
   '/sitemap.xml',
 ]) {
@@ -21,6 +26,12 @@ for (const path of [
   assert.equal(response.status, 200, `${path}: unexpected HTTP status`);
   const text = await response.text();
   if (path === '/api/health') assert.equal(JSON.parse(text).ok, true);
+  if (path === '/api/site') {
+    const site = JSON.parse(text);
+    assert.equal(site.contractVersion, 1, '/api/site: contractVersion must be 1');
+    assert.ok(typeof site.status === 'string' && site.status.length > 0, '/api/site: missing status');
+    assert.ok(Array.isArray(site.blocks), '/api/site: missing blocks');
+  }
   if (path === '/') {
     assert.match(text, /lang="fa"/);
     assert.match(text, /dir="rtl"/);

@@ -62,15 +62,18 @@ and `GET /api/health` reports `configIssue` — a code only, never a host or a k
 - Authenticated server-only CMS access with a CMS-specific origin policy (internal
   plain-HTTP service names allowed, public HTTP/credentials/fragments/paths
   rejected), typed and deduplicated failure classes, bounded stale descriptor
-  cache, published content checks, ID-based bindings, signed revalidation, local
-  liveness plus authenticated CMS readiness, host isolation, and the `proxiesApi`
-  surface in `direct` mode: published-only CMS reads (`pages`, `posts`, `products`,
-  `media`, `search`, `forms`, `globals/header|footer`, `payments/methods`) and media
-  bytes, with `draft`/tenant selectors stripped. Native CMS editor handoff with
-  membership verification.
-- Actual Biza Miz website-lead adapter with consent, Persian phone normalization,
-  server validation, bounded bodies, signed timed challenges, honeypot, rate
-  limits and upstream idempotency. Unconfigured forms cannot claim success.
+  and content caches, published content checks, ID-based bindings, signed
+  revalidation, local liveness plus authenticated CMS readiness, host isolation,
+  and the `proxiesApi` surface in `direct` mode: published-only CMS reads
+  (`pages`, `posts`, `products`, `media`, `search`, `forms`, `menus`,
+  `categories`, `comments`, `content-*`, `taxonomy-*`, `header`, `footer`,
+  `globals/header|footer`, `slot/:key`, `payments/methods`) and media bytes,
+  with `draft`/tenant selectors stripped and `403 showcase-read-only` enforced on
+  writes in showcase mode. Native CMS editor handoff with membership verification.
+- CMS-native Form Builder submissions (`POST /api/form-submissions`) for any
+  Eshobe CMS tenant, plus optional Biza Miz website-lead adapter (`/api/leads`)
+  with consent, Persian phone normalization, server validation, bounded bodies,
+  signed timed challenges, honeypot, rate limits and upstream idempotency.
 - Authorized published-catalogue adapter with explicit currency/minor units,
   expiry and tax disclosure. CMS price examples are always labelled illustrative.
 - Opt-in first-party analytics transport; signed server conversion callback for
@@ -82,17 +85,18 @@ and `GET /api/health` reports `configIssue` — a code only, never a host or a k
 ## Verification
 
 ```sh
-pnpm audit:runtime      # current production dependency advisories
-pnpm format:check       # source/test/workflow formatting
-pnpm verify             # type generation, strict typecheck, lint, unit tests, production build
-pnpm preflight:cms      # reject an ESHOBE_CMS_URL the runtime origin policy would refuse
-                        # (pnpm build runs this first; --require also fails when unset)
-pnpm test:e2e           # real Chromium; starts/stops isolated production test servers
-pnpm test:a11y          # both locales/themes, all priority pages
-pnpm test:visual        # compare committed screenshots (do not update blindly)
-pnpm smoke             # read-only probe of SMOKE_ORIGIN, default localhost:3000
-                       # SMOKE_READY_TOKEN=… also asserts CMS readiness
-pnpm readiness          # read-only live launch gate using operator environment
+pnpm validate:manifest   # validate eshobe.theme.json and showcase.dataset declaration
+pnpm audit:runtime       # current production dependency advisories
+pnpm format:check        # source/test/workflow formatting
+pnpm verify              # manifest check, typegen, typecheck, lint, unit tests, production build
+pnpm preflight:cms       # reject an ESHOBE_CMS_URL the runtime origin policy would refuse
+                         # (pnpm build runs this first; --require also fails when unset)
+pnpm test:e2e            # real Chromium; starts/stops isolated production test servers
+pnpm test:a11y           # both locales/themes, all priority pages
+pnpm test:visual         # compare committed screenshots (do not update blindly)
+pnpm smoke               # read-only probe of SMOKE_ORIGIN, default localhost:3000
+                         # SMOKE_READY_TOKEN=… also asserts CMS readiness
+pnpm readiness           # read-only live launch gate using operator environment
 ```
 
 Chromium and its small Linux support-library bundle come from npm because the

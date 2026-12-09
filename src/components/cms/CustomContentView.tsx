@@ -117,7 +117,7 @@ export function CustomContentArchive({
                 >
                   {typeof entry.heroImage === 'object' && mediaSrc(entry.heroImage) && (
                     <div className="border-b border-[var(--border)] bg-[var(--background-soft)]">
-                      <MediaFigure media={entry.heroImage as Media} aspect="16/9" />
+                      <MediaFigure media={entry.heroImage as Media} aspect="16/9" preferredSize="medium" />
                     </div>
                   )}
                   <CardHeader className="flex-1">

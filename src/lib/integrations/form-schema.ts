@@ -111,6 +111,116 @@ export function validateFields(raw: unknown, fields: FormField[]) {
     errors[fields.some((f) => f.name === 'phone') ? 'phone' : 'email'] = 'required';
   return { values, errors };
 }
+const cmsSupported = new Set([
+  'text',
+  'email',
+  'number',
+  'textarea',
+  'select',
+  'checkbox',
+  'country',
+  'state',
+  'message',
+]);
+
+const FORBIDDEN_FIELD_NAMES = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'consent',
+  'website',
+  'site',
+  'siteId',
+  'tenant',
+  'token',
+]);
+
+/**
+ * Sanitize fields from a CMS FormDoc for generic CMS-native `/api/form-submissions`
+ * rendering and validation without forcing Biza Miz CRM-specific fields.
+ */
+export function cmsFormFields(form: FormDoc | null | undefined): FormField[] {
+  if (!form?.fields?.length) return [];
+  const seen = new Set<string>();
+  const out: FormField[] = [];
+  for (const field of form.fields.slice(0, 30)) {
+    const type = field.blockType ?? '';
+    if (!cmsSupported.has(type)) continue;
+    if (type === 'message') {
+      out.push(field);
+      continue;
+    }
+    if (
+      !field.name ||
+      !/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(field.name) ||
+      FORBIDDEN_FIELD_NAMES.has(field.name) ||
+      seen.has(field.name)
+    ) {
+      continue;
+    }
+    seen.add(field.name);
+    out.push(field);
+  }
+  return out;
+}
+
+/**
+ * Validate input against a CMS FormDoc's declared fields and build the
+ * `submissionData: [{ field, value }]` payload expected by Eshobe CMS.
+ */
+export function validateCmsFormFields(raw: unknown, fields: FormField[]) {
+  const data =
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const errors: Record<string, 'required' | 'invalid'> = {};
+  const values: Record<string, string | boolean> = {};
+  const submissionData: { field: string; value: string }[] = [];
+
+  for (const field of fields) {
+    if (field.blockType === 'message' || !field.name) continue;
+    const name = field.name;
+    const value = data[name];
+
+    if (field.blockType === 'checkbox') {
+      const checked = value === true || value === 'true';
+      values[name] = checked;
+      if (field.required && !checked) errors[name] = 'required';
+      submissionData.push({ field: name, value: checked ? 'true' : 'false' });
+      continue;
+    }
+
+    if (typeof value !== 'string') {
+      values[name] = '';
+      if (field.required) errors[name] = 'required';
+      continue;
+    }
+
+    const text = value.trim();
+    const max = fieldMaxLength(field);
+    values[name] = text;
+
+    if (field.required && !text) errors[name] = 'required';
+    if (text.length > max || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text))
+      errors[name] = 'invalid';
+    if (text && field.blockType === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text))
+      errors[name] = 'invalid';
+    if (text && field.blockType === 'number' && !/^-?\d+(\.\d+)?$/.test(toAsciiDigits(text)))
+      errors[name] = 'invalid';
+    if (text && field.blockType === 'select' && !field.options?.some((o) => o.value === text))
+      errors[name] = 'invalid';
+    if (name === 'phone' && text) {
+      const normalized = normalizePhone(text);
+      values[name] = normalized;
+      if (!/^\+?[1-9]\d{7,14}$/.test(normalized)) errors[name] = 'invalid';
+    }
+
+    if (text) {
+      submissionData.push({ field: name, value: String(values[name]) });
+    }
+  }
+
+  return { values, submissionData, errors };
+}
+
 export function attribution(raw: unknown) {
   const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const out: Record<string, string> = {};

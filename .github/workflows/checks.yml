@@ -26,6 +26,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Validate Eshobe theme manifest & showcase declaration
+        run: pnpm validate:manifest
       - name: Preflight the CMS origin policy
         env:
           ESHOBE_CMS_URL: ${{ secrets.ESHOBE_CMS_URL }}

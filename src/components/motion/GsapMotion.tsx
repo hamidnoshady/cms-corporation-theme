@@ -75,33 +75,33 @@ export function GsapHero({
       const title = ref.current?.querySelector('[data-gsap="hero-title"]');
       const actions = ref.current?.querySelector('[data-gsap="hero-actions"]');
       const media = ref.current?.querySelector('[data-gsap="hero-media"]');
-      const mesh = ref.current?.querySelector('[data-gsap="hero-mesh"]');
 
       if (logo) {
-        tl.from(logo, { y: 12, opacity: 0, duration: 0.35 }, 0);
+        tl.from(logo, { y: 12, opacity: 0, duration: 0.35, clearProps: 'transform,opacity' }, 0);
       }
       if (eyebrow) {
-        tl.from(eyebrow, { y: 12, opacity: 0, duration: 0.36 }, 0.04);
+        tl.from(
+          eyebrow,
+          { y: 12, opacity: 0, duration: 0.36, clearProps: 'transform,opacity' },
+          0.04,
+        );
       }
       if (title) {
-        tl.from(title, { y: 20, opacity: 0, duration: 0.48 }, 0.08);
+        tl.from(title, { y: 20, opacity: 0, duration: 0.48, clearProps: 'transform,opacity' }, 0.08);
       }
       if (actions) {
-        tl.from(actions, { y: 14, opacity: 0, duration: 0.4 }, 0.18);
+        tl.from(
+          actions,
+          { y: 14, opacity: 0, duration: 0.4, clearProps: 'transform,opacity' },
+          0.18,
+        );
       }
       if (media) {
-        tl.from(media, { y: 24, opacity: 0, scale: 0.985, duration: 0.56 }, 0.22);
-      }
-      if (mesh) {
-        gsap.to(mesh, {
-          x: -18,
-          y: -10,
-          rotation: 0.8,
-          duration: 18,
-          ease: 'sine.inOut',
-          repeat: -1,
-          yoyo: true,
-        });
+        tl.from(
+          media,
+          { y: 24, opacity: 0, scale: 0.985, duration: 0.56, clearProps: 'transform,opacity' },
+          0.22,
+        );
       }
     }, ref);
 
@@ -146,6 +146,7 @@ export function GsapSection({
           duration: 0.42,
           ease: 'power3.out',
           immediateRender: false,
+          clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: ref.current,
             start: 'top 90%',
@@ -162,6 +163,7 @@ export function GsapSection({
           stagger: 0.06,
           ease: 'power3.out',
           immediateRender: false,
+          clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: ref.current,
             start: 'top 86%',

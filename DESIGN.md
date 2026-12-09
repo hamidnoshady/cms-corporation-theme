@@ -48,7 +48,7 @@ All colors are exposed as CSS custom properties in `src/app/globals.css` and map
 into Tailwind v4 via `@theme inline`. Values below are canonical and are mirrored in the stylesheet;
 there is no automatic token code generator.
 
-### 1.1 Light theme (default)
+### 1.1 Light theme
 
 | Token                  | Hex       | Role                                                                 |
 | ---------------------- | --------- | -------------------------------------------------------------------- |
@@ -77,7 +77,7 @@ style tag — never recompile Tailwind. That runtime currently handles primary,
 accent and light foreground but not arbitrary background/neutral ramps; see
 `vendor/site-runtime/LIMITATIONS.md`. Custom palettes require their own contrast review.
 
-### 1.2 Dark theme
+### 1.2 Dark theme (default)
 
 | Token                  | Hex (dark) |
 | ---------------------- | ---------- |
@@ -99,9 +99,9 @@ accent and light foreground but not arbitrary background/neutral ramps; see
 | `--destructive`        | `#ef4444`  |
 | `--overlay`            | `#000000`  |
 
-Dark theme sets both `.dark` and `data-theme="dark"` on `<html>`; the latter
-also disables the runtime helper's light-only overrides. The theme switch is a user preference stored in a preference cookie under `apex-theme`, defaulting to the OS
-`prefers-color-scheme`.
+Dark theme is the default and sets both `.dark` and `data-theme="dark"` on `<html>`; the latter
+also disables the runtime helper's light-only overrides. The theme switch is a direct light/dark
+icon button stored in a preference cookie under `apex-theme`, defaulting to `dark`.
 
 ### 1.3 Hero mesh gradient
 
@@ -276,16 +276,17 @@ This is the reference shape. Every component in `src/components/` must match.
 - States: `default` (border + muted text), `accent` (accent-10 bg + accent text),
   `success` (green soft bg), `warning`, `destructive`.
 
-### 6.3 Header & mobile menu
+### 6.3 Header, modal search & mobile menu
 
-- Height: 64px with 44px interaction targets.
+- Height: 64px aligned flush to `.page-shell` (`--content-max`, 1200px) with 44px interaction targets.
 - Sticky translucent canvas with a permanent bottom hairline and backdrop blur;
   no per-scroll JavaScript or layout-changing header state.
-- Logo wordmark left (or right in RTL), primary nav center/start, CTA + theme
-  switch + locale switch end.
-- Mobile/tablet: hamburger opens a native modal dialog sheet. Tap the backdrop
-  or press Escape to close; focus is trapped and restored to the opener.
-- Nav items are ghost buttons, 44px min hit area.
+- Logo wordmark at start, clean typographic primary nav centered/start with flush active bottom hairline
+  (no protruding CTA button or bordered nav boxes), and compact utility cluster at end:
+  modal search trigger (`⌘K` / icon), light/dark icon toggle, and locale switch.
+- Modal search opens an accessible command-palette dialog with live site-wide search and keyboard navigation.
+- Mobile/tablet: hamburger opens an accessible slide-over dialog sheet with hairline-divided nav links,
+  modal search trigger, light/dark toggle, and locale switch. Tap backdrop or press Escape to close.
 
 ### 6.4 Announcement bar (optional)
 
@@ -334,11 +335,11 @@ This is the reference shape. Every component in `src/components/` must match.
 
 ### 6.10 Footer
 
-- Full-bleed, hairline top, bg `var(--background-soft)`.
-- Brand/note and navigation form two desktop regions, stacked on mobile;
-  navigation links wrap into two columns.
-- Bottom strip: locale-formatted year + site name and locale links. Theme controls
-  live in the header/mobile dialog; analytics preferences follow the footer.
+- Full-bleed, hairline top, bg `var(--background-soft)`, aligned to `.page-shell`.
+- Multi-column architectural layout: brand wordmark + summary note + understated CTA link on start,
+  grouped navigation columns (2–3 balanced columns) on end; stacks cleanly on mobile.
+- Bottom strip: hairline divider, locale-formatted year + site name on start, clean active/inactive
+  locale links on end. Analytics preferences follow the footer.
 
 ### 6.11 Forms
 
@@ -458,8 +459,8 @@ Deliberate corporate adaptations:
 - Link/focus blue is `#0069e0` in light mode; errors use `#c90000` for contrast.
 - Persian display line-height is 1.35, tracking zero, so joined letters/marks do not collide.
 - Fonts are self-hosted from Fontsource (SIL OFL); no build-time font network.
-- All touch targets are at least 44px. A native select provides keyboard theme controls;
-  the mobile navigation is a native modal dialog with focus restoration/trapping.
+- All touch targets are at least 44px. A direct light/dark icon button toggles theme (defaulting to dark);
+  the mobile navigation and site search use accessible modal dialogs with focus restoration/trapping.
 - Native details/summary implements the FAQ accordion; no JS is required.
 - The hero alone has a static mesh. Final CTAs use a plain inset panel.
 - No "free", offline, installation-time, performance or customer-count claims without

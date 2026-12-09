@@ -1,5 +1,6 @@
 import 'server-only';
-import { cmsEnabled, cmsGet, cmsMedia, CmsError } from './client';
+import { cmsEnabled, cmsGet, cmsMedia, CmsError, showcaseEnabled } from './client';
+import { jsonError } from '../security/http';
 
 /**
  * Same-origin API surface for `proxiesApi: true` (themes/cms-api.md).
@@ -28,6 +29,9 @@ const SAFE_SEGMENT = /^[A-Za-z0-9_.~-]{1,160}$/;
 const ALLOWED_PARAM = /^(locale|fallbackLocale|depth|limit|page|sort|pagination)$/;
 const ALLOWED_PREFIX = /^(select|where)\[/;
 const FORBIDDEN_PARAM = /(^|[^a-z])(site|tenant|overrideAccess|draft)/i;
+
+/** Exact single-segment CMS-owned global shorthands (docs/themes/standard.md §4.2). */
+const ONE_SEGMENT = new Set(['header', 'footer']);
 
 /** Exact two-segment CMS-owned reads (a fixed resource id is validated below). */
 const TWO_SEGMENT: Record<string, string[]> = {
@@ -63,6 +67,13 @@ function plan(segments: string[]): Plan | null {
     return null;
   const [first, second] = segments;
   if (first === 'media' && second === 'file') return null;
+  if (segments.length === 1 && ONE_SEGMENT.has(first)) {
+    return { path: `/api/${first}`, drafts: false };
+  }
+  if (first === 'slot') {
+    if (segments.length !== 2) return null;
+    return { path: `/api/slot/${second}`, drafts: false };
+  }
   const fixed = TWO_SEGMENT[first];
   if (fixed) {
     if (segments.length !== 2 || !fixed.includes(second)) return null;
@@ -171,4 +182,16 @@ export async function proxyGet(request: Request, segments: string[]) {
   } catch (error) {
     return upstreamError(error);
   }
+}
+
+/**
+ * Mutating calls on the catch-all proxy are never forwarded to the CMS.
+ * In showcase mode, writes must explicitly return `403 showcase-read-only`
+ * (docs/themes/showcases.md §3 & §5).
+ */
+export function proxyMutate() {
+  if (showcaseEnabled()) {
+    return jsonError('showcase-read-only', 403);
+  }
+  return jsonError('method_not_allowed', 405, { Allow: 'GET, HEAD' });
 }

@@ -38,14 +38,25 @@ export function BlogIndex({
   categories,
   locale,
   defaultLocale,
+  initialCategory,
 }: {
   posts: PageDoc[];
   categories: CategoryDoc[];
   locale: Locale;
   defaultLocale: Locale;
+  initialCategory?: string;
 }) {
   const t = getDict(locale);
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const resolvedInitial = useMemo(() => {
+    if (!initialCategory) return 'all';
+    const needle = initialCategory.trim().toLowerCase();
+    if (!needle) return 'all';
+    const match = categories.find(
+      (cat) => cat.id === initialCategory || cat.slug.toLowerCase() === needle,
+    );
+    return match ? match.id : 'all';
+  }, [categories, initialCategory]);
+  const [activeCategory, setActiveCategory] = useState<string>(resolvedInitial);
 
   const visiblePosts = useMemo(() => {
     if (activeCategory === 'all') return posts;
@@ -117,6 +128,7 @@ export function BlogIndex({
                       <MediaFigure
                         media={post.meta.image as Media}
                         aspect="16/9"
+                        preferredSize="medium"
                         priority={index === 0}
                       />
                     </div>

@@ -20,7 +20,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const locale of site.availableLocales ?? [site.defaultLocale ?? 'fa']) {
     for (const collection of ['pages', 'posts'] as const) {
-      for (const page of await listPublishedPages(locale, collection)) {
+      const docs = await listPublishedPages(locale, collection);
+      if (collection === 'posts' && docs.length > 0) {
+        entries.push({
+          id: 'index:blog',
+          locale,
+          url: new URL(localePath('/blog', locale, site.defaultLocale), origin).toString(),
+        });
+      }
+      for (const page of docs) {
         const route =
           collection === 'posts'
             ? `/posts/${encodeURIComponent(page.slug)}`

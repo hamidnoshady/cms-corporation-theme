@@ -166,6 +166,14 @@ export interface SiteDescriptor {
     items?: MenuSummary[];
     locations?: string[];
   };
+  payments?: {
+    provider?: string | null;
+    methods?: unknown[];
+  } | null;
+  shipping?: {
+    enabled?: boolean;
+    [key: string]: unknown;
+  } | null;
   themeRuntime?: ThemeRuntime | null;
 }
 
@@ -186,7 +194,9 @@ export interface FormDoc {
   title?: string;
   fields?: FormField[];
   submitButtonLabel?: string;
+  confirmationType?: 'message' | 'redirect' | string;
   confirmationMessage?: RichText;
+  redirect?: { url?: string } | null;
   site?: string | { id: string };
 }
 

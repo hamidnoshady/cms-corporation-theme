@@ -1,9 +1,18 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
+import { cmsEnabled, showcaseEnabled } from '../cms/client';
 import { serverUrl } from '../security/http';
 import { sign, verify } from '../security/signatures';
 export function formSecret() {
   return process.env.LEAD_FORM_SECRET ?? process.env.ESHOBE_REVALIDATE_SECRET ?? '';
+}
+export function cmsFormSecret() {
+  return (
+    process.env.LEAD_FORM_SECRET ??
+    process.env.ESHOBE_REVALIDATE_SECRET ??
+    process.env.ESHOBE_API_KEY ??
+    ''
+  );
 }
 export function leadConfigured() {
   return Boolean(
@@ -11,6 +20,9 @@ export function leadConfigured() {
       process.env.BIZAMIZ_LEAD_TOKEN &&
       formSecret(),
   );
+}
+export function cmsFormConfigured() {
+  return Boolean(cmsEnabled() && !showcaseEnabled() && cmsFormSecret());
 }
 export function createChallenge(now = Date.now()) {
   const payload = `${now}:${randomUUID()}`;
@@ -29,6 +41,24 @@ export function verifyChallenge(token: unknown, now = Date.now()): string | null
   )
     return null;
   return verify(`${issued}:${nonce}`, signature, `apex-lead:${formSecret()}`) ? nonce : null;
+}
+export function createFormChallenge(now = Date.now()) {
+  const payload = `${now}:${randomUUID()}`;
+  return `${payload}:${sign(payload, `apex-cms-form:${cmsFormSecret()}`)}`;
+}
+export function verifyFormChallenge(token: unknown, now = Date.now()): string | null {
+  if (typeof token !== 'string' || token.length > 200 || !cmsFormSecret()) return null;
+  const [issued, nonce, signature, extra] = token.split(':');
+  const time = Number(issued);
+  if (
+    extra ||
+    !Number.isSafeInteger(time) ||
+    now - time < 1500 ||
+    now - time > 3_600_000 ||
+    !/^[a-f0-9-]{36}$/.test(nonce ?? '')
+  )
+    return null;
+  return verify(`${issued}:${nonce}`, signature, `apex-cms-form:${cmsFormSecret()}`) ? nonce : null;
 }
 export type LeadPayload = {
   name: string;

@@ -6,8 +6,10 @@ import { responsiveFontSizeCss, TYPOGRAPHY_ROLES } from '../src/lib/cms/typograp
 import { findMenuForLocation, resolveMenuTree } from '../src/lib/cms/menus';
 import { matchRedirect, normalizeRedirectPath } from '../src/lib/cms/redirects';
 import { proxyQuery } from '../src/lib/cms/proxy';
-import { brandingLogos } from '../src/lib/cms/urls';
-import type { MenuDoc, RedirectDoc, SiteDescriptor } from '../src/lib/cms/types';
+import { brandingLogos, mediaVariant, pagePath } from '../src/lib/cms/urls';
+import { cmsFormFields, validateCmsFormFields } from '../src/lib/integrations/form-schema';
+import type { FormDoc, Media, MenuDoc, RedirectDoc, SiteDescriptor } from '../src/lib/cms/types';
+import { validateManifest } from '../scripts/validate-manifest.mjs';
 
 const sampleSite: SiteDescriptor = {
   id: 'site-1',
@@ -196,4 +198,114 @@ test('brandingLogos resolves compactLogo, homeLogo, lightLogo, darkLogo, and def
   assert.equal(logos.light, '/api/media/file/primary.svg');
   assert.equal(logos.dark, '/api/media/file/dark.svg');
   assert.equal(logos.social, '/api/media/file/og.png');
+});
+
+test('validateManifest passes on eshobe.theme.json and rejects invalid showcase or platform env keys', () => {
+  const manifestPath = path.resolve(process.cwd(), 'eshobe.theme.json');
+  const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.deepEqual(validateManifest(raw), []);
+
+  const badDataset = validateManifest({ ...raw, showcase: { dataset: 'retail' } });
+  assert.ok(badDataset.some((e: string) => e.includes('requires siteTypes to include store')));
+
+  const missingShowcase = validateManifest({ ...raw, showcase: undefined });
+  assert.ok(missingShowcase.some((e: string) => e.includes('showcase.dataset is required')));
+
+  const platformKey = validateManifest({
+    ...raw,
+    env: [...raw.env, { key: 'ESHOBE_API_KEY', source: 'tenant', required: false, secret: true }],
+  });
+  assert.ok(platformKey.some((e: string) => e.includes('platform-owned')));
+});
+
+test('cmsFormFields & validateCmsFormFields support generic Eshobe business showcase forms without forcing CRM phone', () => {
+  const businessForm: FormDoc = {
+    id: 'form-contact',
+    title: 'تماس با ما',
+    submitButtonLabel: 'ارسال پیام',
+    fields: [
+      { blockType: 'text', name: 'name', label: 'نام و نام خانوادگی', required: true },
+      { blockType: 'email', name: 'email', label: 'ایمیل', required: true },
+      { blockType: 'textarea', name: 'message', label: 'پیام', required: true },
+      { blockType: 'text', name: 'site', label: 'Evil tenant override' },
+      { blockType: 'payment', name: 'amount', label: 'Unsupported' },
+      { blockType: 'message', message: { root: { type: 'root', children: [{ type: 'text', text: 'Note' }] } } },
+    ],
+  };
+
+  const fields = cmsFormFields(businessForm);
+  assert.deepEqual(
+    fields.map((f) => f.name ?? f.blockType),
+    ['name', 'email', 'message', 'message'],
+  );
+
+  const ok = validateCmsFormFields(
+    { name: 'علی رضایی', email: 'ali@example.com', message: 'سلام، درخواست اطلاعات دارم.' },
+    fields,
+  );
+  assert.deepEqual(ok.errors, {});
+  assert.deepEqual(ok.submissionData, [
+    { field: 'name', value: 'علی رضایی' },
+    { field: 'email', value: 'ali@example.com' },
+    { field: 'message', value: 'سلام، درخواست اطلاعات دارم.' },
+  ]);
+
+  const invalid = validateCmsFormFields({ name: '', email: 'not-an-email', message: 'hi' }, fields);
+  assert.equal(invalid.errors.name, 'required');
+  assert.equal(invalid.errors.email, 'invalid');
+});
+
+test('mediaVariant prefers CMS sizes variants when safe and falls back to original tenant media', () => {
+  const media: Media = {
+    url: '/api/media/file/hero-original.webp',
+    width: 1920,
+    height: 1080,
+    sizes: {
+      thumbnail: { url: '/api/media/file/hero-thumb.webp', width: 320, height: 180 },
+      medium: { url: '/api/media/file/hero-medium.webp', width: 800, height: 450 },
+      large: { url: 'https://evil.example/tracker.png', width: 1200, height: 675 },
+    },
+  };
+
+  assert.deepEqual(mediaVariant(media, 'medium'), {
+    src: '/api/media/file/hero-medium.webp',
+    width: 800,
+    height: 450,
+  });
+  assert.deepEqual(mediaVariant(media, 'thumbnail'), {
+    src: '/api/media/file/hero-thumb.webp',
+    width: 320,
+    height: 180,
+  });
+  // Untrusted external URL in sizes.large is rejected; falls back to safe sizes.medium.
+  assert.deepEqual(mediaVariant(media, 'large'), {
+    src: '/api/media/file/hero-medium.webp',
+    width: 800,
+    height: 450,
+  });
+  assert.deepEqual(mediaVariant(media), {
+    src: '/api/media/file/hero-original.webp',
+    width: 1920,
+    height: 1080,
+  });
+});
+
+test('official business showcase dataset bindings and primary menu resolve cleanly', () => {
+  const showcaseSite: SiteDescriptor = {
+    ...sampleSite,
+    themeRuntime: {
+      theme: { key: 'apex' },
+      bindings: {
+        home: { type: 'page', id: 'page-home' },
+        about: { type: 'page', id: 'page-about' },
+        contact: { type: 'page', id: 'page-contact' },
+        demo: { type: 'page', id: 'page-contact' },
+        demoForm: { type: 'form', id: 'form-contact' },
+      },
+    },
+  };
+
+  assert.equal(pagePath('page-home', 'home', showcaseSite), '/');
+  assert.equal(pagePath('page-about', 'about', showcaseSite), '/about');
+  assert.equal(pagePath('page-contact', 'contact', showcaseSite), '/demo');
 });

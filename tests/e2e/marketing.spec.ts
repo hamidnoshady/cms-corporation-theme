@@ -65,11 +65,11 @@ test('mobile dialog traps focus, Escape restores focus, language and theme persi
   await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null)).toBe(true);
-  await dialog.getByLabel('Theme', { exact: true }).selectOption('dark');
+  await dialog.getByRole('button', { name: 'Switch to light mode' }).click();
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await opener.click();
   await dialog.getByRole('link', { name: 'تغییر زبان به فارسی' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fa');

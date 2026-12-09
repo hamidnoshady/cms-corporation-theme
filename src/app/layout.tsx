@@ -78,7 +78,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const { site, locale } = snap;
   const t = getDict(locale);
   const defaultLocale = site.defaultLocale ?? 'fa';
-  const themePref = await readTheme(site.themeRuntime?.settings?.defaultTheme);
+  const themePref = await readTheme(site.themeRuntime?.settings?.defaultTheme ?? 'dark');
   const logos = brandingLogos(site);
   const displayName =
     locale === 'fa'
@@ -164,14 +164,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const animationsEnabled = settingBool(site, 'enableAnimations', true);
   const introAnimation = settingBool(site, 'introAnimation', true);
 
-  const initScript = `try{var d=${JSON.stringify(themePref)}==='dark'||(${JSON.stringify(themePref)}==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}`;
+  const initScript = `try{var p=${JSON.stringify(themePref)};var d=p==='dark'||(p==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light';document.documentElement.style.colorScheme=d?'dark':'light'}catch(e){}`;
+  const isInitialDark = themePref !== 'light';
 
   return (
     <html
       lang={locale}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
-      className={themePref === 'dark' ? 'dark' : ''}
-      data-theme={themePref === 'dark' ? 'dark' : 'light'}
+      className={isInitialDark ? 'dark' : ''}
+      data-theme={isInitialDark ? 'dark' : 'light'}
       data-radius={site.theme?.radius ?? 'md'}
       style={vars as React.CSSProperties}
       suppressHydrationWarning
@@ -214,7 +215,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   darkLogo={logos.dark}
                   compactLogo={logos.compact}
                   nav={nav}
-                  cta={cta}
                   locale={locale}
                   defaultLocale={defaultLocale}
                   locales={site.availableLocales ?? [locale]}
@@ -225,7 +225,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <Footer
                   name={displayName}
                   note={setting(site, 'footerNote', locale, site.branding?.tagline ?? '')}
+                  logo={logos.primary}
+                  lightLogo={logos.light}
+                  darkLogo={logos.dark}
                   nav={footerNav}
+                  cta={cta}
                   locale={locale}
                   defaultLocale={defaultLocale}
                   showLocales={

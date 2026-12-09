@@ -46,7 +46,7 @@ export function GalleryGrid({
               aria-label={media.alt ? `${t.zoomImage}: ${media.alt}` : t.zoomImage}
               className="relative block w-full text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
-              <MediaFigure media={media} aspect="4/3" />
+              <MediaFigure media={media} aspect="4/3" preferredSize="medium" />
               <span className="absolute end-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)]/90 text-[var(--foreground)] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Maximize2 size={15} strokeWidth={1.5} aria-hidden="true" />
               </span>
