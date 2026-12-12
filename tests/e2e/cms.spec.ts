@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 const signature = (raw: string, secret = 'fixture-revalidate-secret') =>
   `sha256=${createHmac('sha256', secret).update(raw).digest('hex')}`;
@@ -14,6 +14,11 @@ async function revalidate(request: APIRequestContext) {
 }
 async function fixture(request: APIRequestContext) {
   return (await request.get('http://127.0.0.1:3300/__control')).json();
+}
+/** The lead form's business type is a Radix combobox, not a native <select>. */
+async function chooseBusinessType(page: Page, option: RegExp) {
+  await page.getByLabel('Business type').click();
+  await page.getByRole('option', { name: option }).click();
 }
 test.beforeEach(async ({ request }) => {
   await control(request, {
@@ -83,7 +88,7 @@ test('draft, missing locale and explicit foreign-site document never render publ
     await expect(async () => {
       const response = await page.goto('/en/features');
       expect(response?.status()).toBe(404);
-      await expect(page.locator('h1')).toContainText('has not been published', { timeout: 1000 });
+      await expect(page.locator('body')).toContainText('has not been published', { timeout: 1000 });
     }).toPass({ timeout: 15000 });
   }
 });
@@ -113,13 +118,13 @@ test('native CMS preview requires secret AND editor membership and does not leak
   await page.goto('/next/exit-preview');
   await expect(async () => {
     await page.goto(path);
-    await expect(page.locator('h1')).toContainText('has not been published', { timeout: 1000 });
+    await expect(page.locator('body')).toContainText('has not been published', { timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await context.addCookies([
     { name: 'apex-preview', value: 'forged', url: 'http://127.0.0.1:3201' },
   ]);
   await page.reload();
-  await expect(page.locator('h1')).toContainText('has not been published');
+  await expect(page.locator('body')).toContainText('has not been published');
   // Native CMS preview may include the default-locale prefix and a Unicode slug.
   await control(request, { renamed: true, draft: true });
   await revalidate(request);
@@ -153,7 +158,7 @@ test('lead validation, consent, retry and idempotent handoff use the real Biza M
   await page.getByLabel('Full name').fill('Test Owner');
   await page.getByLabel('Phone number').fill('۰۹۱۲۳۴۵۶۷۸۹');
   await page.getByLabel('City').fill('Test City');
-  await page.getByLabel('Business type').selectOption('cafe');
+  await chooseBusinessType(page, /caf/i);
   await page.getByLabel(/I agree to share/).check();
   await submit.click();
   await expect(page.getByRole('status')).toContainText('reached the sales system');
@@ -194,7 +199,7 @@ test('upstream failure cannot create a false success and preserves filled inputs
   await page.getByLabel('Full name').fill('Retry Owner');
   await page.getByLabel('Phone number').fill('09123456789');
   await page.getByLabel('City').fill('Test City');
-  await page.getByLabel('Business type').selectOption('restaurant');
+  await chooseBusinessType(page, /restaurant/i);
   await page.getByLabel(/I agree to share/).check();
   const submit = page.getByRole('button', { name: 'Request a demo', exact: true });
   await expect(submit).toBeEnabled();

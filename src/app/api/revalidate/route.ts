@@ -1,4 +1,4 @@
-import { revalidateTag } from 'next/cache';
+﻿import { revalidateTag } from 'next/cache';
 import { cmsTag, invalidateCmsCache } from '@/lib/cms/client';
 import { readBody, HttpError, jsonError, privateHeaders } from '@/lib/security/http';
 import { verify } from '@/lib/security/signatures';
@@ -18,6 +18,8 @@ export async function POST(request: Request) {
     if (process.env.ESHOBE_SITE_ID && siteId !== process.env.ESHOBE_SITE_ID)
       return Response.json({ ok: true, purged: false }, { headers: privateHeaders });
     invalidateCmsCache();
+    // 'max' hard-expires anything the framework cached under this tag; the
+    // renderer's own cache is cleared above.
     revalidateTag(cmsTag(), 'max');
     return Response.json({ ok: true, purged: true }, { headers: privateHeaders });
   } catch (err) {
