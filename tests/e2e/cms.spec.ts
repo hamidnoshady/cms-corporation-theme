@@ -1,4 +1,4 @@
-﻿import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 const signature = (raw: string, secret = 'fixture-revalidate-secret') =>
   `sha256=${createHmac('sha256', secret).update(raw).digest('hex')}`;
@@ -44,7 +44,7 @@ test('real CMS bindings, publishing edits, caching, safe public descriptor and h
   expect(descriptor.id).toBeUndefined();
   expect(JSON.stringify(descriptor)).not.toContain('fixture-site-key');
   // `proxiesApi: true`: CMS-owned reads answer on this origin, but as published
-  // reads â€” a visitor's `draft`/`site` selectors never reach the keyed upstream.
+  // reads — a visitor's `draft`/`site` selectors never reach the keyed upstream.
   const proxied = await request.get('/api/pages?draft=true&where[site][equals]=other');
   expect(proxied.status()).toBe(200);
   expect(JSON.stringify(await proxied.json())).not.toContain('fixture-site-key');
@@ -68,7 +68,7 @@ test('real CMS bindings, publishing edits, caching, safe public descriptor and h
   expect(pageReads.every((r) => r.authorization === 'Bearer fixture-site-key' && !r.cookie)).toBe(
     true,
   );
-  // Every read â€” renderer or proxy â€” is published-only and tenant-free upstream.
+  // Every read — renderer or proxy — is published-only and tenant-free upstream.
   expect(
     pageReads.every((r) => !r.path.includes('draft=true') && !r.path.includes('site%5D')),
   ).toBe(true);
@@ -129,13 +129,13 @@ test('native CMS preview requires secret AND editor membership and does not leak
   await control(request, { renamed: true, draft: true });
   await revalidate(request);
   for (const locale of ['en', 'fa']) {
-    query.set('path', `/${locale}/ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ÛŒ-ØªØ§Ø²Ù‡`);
+    query.set('path', `/${locale}/ویژگی‌های-تازه`);
     await page.goto(`/next/preview?${query}`);
     await expect(page.locator('aside')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     expect(new URL(page.url()).pathname).toBe(
-      (locale === 'en' ? '/en' : '') + '/' + encodeURIComponent('ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ÛŒ-ØªØ§Ø²Ù‡'),
+      (locale === 'en' ? '/en' : '') + '/' + encodeURIComponent('ویژگی‌های-تازه'),
     );
     await page.goto('/next/exit-preview');
   }
@@ -156,7 +156,7 @@ test('lead validation, consent, retry and idempotent handoff use the real Biza M
   await submit.click();
   await expect(page.locator('form').getByRole('alert')).toContainText('highlighted');
   await page.getByLabel('Full name').fill('Test Owner');
-  await page.getByLabel('Phone number').fill('Û°Û¹Û±Û²Û³Û´ÛµÛ¶Û·Û¸Û¹');
+  await page.getByLabel('Phone number').fill('۰۹۱۲۳۴۵۶۷۸۹');
   await page.getByLabel('City').fill('Test City');
   await chooseBusinessType(page, /caf/i);
   await page.getByLabel(/I agree to share/).check();
@@ -287,20 +287,20 @@ test('renamed bindings redirect by ID; unbound Persian slugs do not redirect in 
   await control(request, { renamed: true });
   await revalidate(request);
   await expect(async () => {
-    const alias = await request.get('/en/' + encodeURIComponent('ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ÛŒ-ØªØ§Ø²Ù‡'), {
+    const alias = await request.get('/en/' + encodeURIComponent('ویژگی‌های-تازه'), {
       maxRedirects: 0,
     });
     expect(alias.status()).toBe(308);
     expect(alias.headers().location).toBe('/en/features');
   }).toPass({ timeout: 15000 });
-  const response = await page.goto('/en/' + encodeURIComponent('Ø¯Ø±Ø¨Ø§Ø±Ù‡'));
+  const response = await page.goto('/en/' + encodeURIComponent('درباره'));
   expect(response?.status()).toBe(200);
   await expect(page.locator('h1')).toHaveText('An unbound page');
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
     'href',
-    'http://127.0.0.1:3201/en/' + encodeURIComponent('Ø¯Ø±Ø¨Ø§Ø±Ù‡'),
+    'http://127.0.0.1:3201/en/' + encodeURIComponent('درباره'),
   );
-  const forged = await request.get('/en/' + encodeURIComponent('Ø¯Ø±Ø¨Ø§Ø±Ù‡'), {
+  const forged = await request.get('/en/' + encodeURIComponent('درباره'), {
     headers: { 'x-apex-path': '/en/features', 'x-apex-locale': 'fa' },
   });
   expect(forged.status()).toBe(200);
