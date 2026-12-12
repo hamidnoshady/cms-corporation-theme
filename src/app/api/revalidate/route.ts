@@ -18,9 +18,9 @@ export async function POST(request: Request) {
     if (process.env.ESHOBE_SITE_ID && siteId !== process.env.ESHOBE_SITE_ID)
       return Response.json({ ok: true, purged: false }, { headers: privateHeaders });
     invalidateCmsCache();
-    // 'default' is the cache life the CMS reads are stored under (`next.revalidate`),
-    // so the purge has to name it; 'max' left the published copy in place.
-    revalidateTag(cmsTag(), 'default');
+    // 'max' hard-expires anything the framework cached under this tag; the
+    // renderer's own cache is cleared above.
+    revalidateTag(cmsTag(), 'max');
     return Response.json({ ok: true, purged: true }, { headers: privateHeaders });
   } catch (err) {
     return jsonError('invalid_payload', err instanceof HttpError ? err.status : 400);

@@ -20,9 +20,27 @@ import {
 
 export { CmsError } from './errors';
 
-const descriptorCache = new StaleCache();
-const contentCache = new StaleCache(30_000, 300_000, 256);
-const datasetRevisions = new Map<string, string>();
+/**
+ * One cache per process, not per bundle. Next.js can evaluate a shared module
+ * once for the route handlers and again for the page renderers; module-level
+ * state would then leave the renderer's cache untouched by a CMS purge.
+ */
+const shared = globalThis as typeof globalThis & {
+  __apexCmsState?: {
+    descriptor: StaleCache;
+    content: StaleCache;
+    revisions: Map<string, string>;
+  };
+};
+const state = (shared.__apexCmsState ??= {
+  descriptor: new StaleCache(),
+  content: new StaleCache(30_000, 300_000, 256),
+  revisions: new Map<string, string>(),
+});
+
+const descriptorCache = state.descriptor;
+const contentCache = state.content;
+const datasetRevisions = state.revisions;
 
 export const cmsEnabled = () => cmsConfigured();
 export const showcaseEnabled = () => process.env.ESHOBE_SHOWCASE === 'true';
@@ -203,9 +221,11 @@ export async function cmsGet<T>(
         headers: { Authorization: `Bearer ${cmsKey()}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(4000),
         redirect: 'error',
-        ...(draft || path === '/api/site'
-          ? { cache: 'no-store' as const }
-          : { cache: 'force-cache' as const, next: { revalidate: 30, tags: [cmsTag()] } }),
+        // One cache, owned by this module (see `contentCache`/`descriptorCache`).
+        // Next's data cache cannot be purged reliably from a route handler: the
+        // handler and the page renderer can hold separate bundle instances, so a
+        // `revalidateTag` there would leave the renderer serving a stale edit.
+        cache: 'no-store' as const,
       },
     );
     if (path === '/api/site') {
