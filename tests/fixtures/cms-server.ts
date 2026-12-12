@@ -144,7 +144,14 @@ const server = createServer(async (req, res) => {
     return json({ docs, hasNextPage: false });
   }
   if (url.pathname.startsWith('/api/pages/')) {
-    const p = pages.find((p) => p.id === url.pathname.split('/').pop());
+    // The real CMS returns only published documents for a published read; a
+    // draft fetched by id must not leak through the id binding.
+    const wantsDraft = url.searchParams.get('draft') === 'true';
+    const p = pages.find(
+      (candidate) =>
+        candidate.id === url.pathname.split('/').pop() &&
+        (wantsDraft || candidate._status !== 'draft'),
+    );
     return json(p ?? {}, p ? 200 : 404);
   }
   if (url.pathname === '/api/posts') return json({ docs: [], hasNextPage: false });
