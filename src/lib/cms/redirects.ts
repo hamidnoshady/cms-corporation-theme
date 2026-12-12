@@ -66,7 +66,11 @@ export function matchRedirect(
   if (targetPath && (targetPath === normalized || targetPath === decoded)) return null;
 
   // Preserve incoming query string if target has none.
-  const query = incomingSearch.startsWith('?') ? incomingSearch : incomingSearch ? `?${incomingSearch}` : '';
+  const query = incomingSearch.startsWith('?')
+    ? incomingSearch
+    : incomingSearch
+      ? `?${incomingSearch}`
+      : '';
   if (query && !target.includes('?')) {
     const hashIdx = target.indexOf('#');
     if (hashIdx >= 0) {

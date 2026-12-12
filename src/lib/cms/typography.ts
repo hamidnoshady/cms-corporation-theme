@@ -66,7 +66,9 @@ function resolveDevices(
  * Legacy scalar numbers (e.g. percent values like `100`) are explicitly ignored
  * and never reinterpreted as px.
  */
-export function responsiveFontSizeCss(settings: Record<string, unknown> | null | undefined): string {
+export function responsiveFontSizeCss(
+  settings: Record<string, unknown> | null | undefined,
+): string {
   if (!settings || typeof settings !== 'object') return '';
 
   const baseDesktop: string[] = [];

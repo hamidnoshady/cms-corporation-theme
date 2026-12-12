@@ -88,9 +88,7 @@ export function Footer({
                 <span>{name}</span>
               </Link>
 
-              {note && (
-                <p className="t-body-sm mt-4 max-w-sm text-[var(--muted)]">{note}</p>
-              )}
+              {note && <p className="t-body-sm mt-4 max-w-sm text-[var(--muted)]">{note}</p>}
 
               {cta && (
                 <div className="mt-6">

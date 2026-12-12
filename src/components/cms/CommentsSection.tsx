@@ -54,9 +54,7 @@ function CommentCard({
             )}
           </div>
           <div className="flex items-center gap-2">
-            {comment.commentType === 'review' && (
-              <Badge variant="outline">{t.reviewBadge}</Badge>
-            )}
+            {comment.commentType === 'review' && <Badge variant="outline">{t.reviewBadge}</Badge>}
             {rating !== null && (
               <span
                 className="inline-flex items-center gap-1 text-xs font-medium text-[var(--foreground)]"
@@ -123,7 +121,12 @@ export function CommentsSection({
       <div className="page-shell max-w-3xl">
         <Separator className="mb-10" />
         <div className="mb-6 flex items-center gap-2.5" data-gsap="section-heading">
-          <MessageSquare size={20} strokeWidth={1.5} className="text-[var(--muted)]" aria-hidden="true" />
+          <MessageSquare
+            size={20}
+            strokeWidth={1.5}
+            className="text-[var(--muted)]"
+            aria-hidden="true"
+          />
           <h2 className="t-h2">
             {t.commentsTitle} ({formatNumber(approved.length, locale)})
           </h2>

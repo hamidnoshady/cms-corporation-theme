@@ -117,7 +117,8 @@ export function resolveMenuTree(
       event: actionEvent(href, site, locale),
       children: [],
       parentKey: raw.parentKey?.trim() || null,
-      order: typeof raw.menuOrder === 'number' && Number.isFinite(raw.menuOrder) ? raw.menuOrder : idx,
+      order:
+        typeof raw.menuOrder === 'number' && Number.isFinite(raw.menuOrder) ? raw.menuOrder : idx,
     };
     nodes.push(node);
     byKey.set(key, node);

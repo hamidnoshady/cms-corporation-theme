@@ -128,7 +128,11 @@ const resolve = cache(async (path: string[]): Promise<ResolvedRoute> => {
   const route = slug === 'home' ? '/' : `/${slug}`;
   const slot = slotForPath(route);
   const isPostPath = slug.startsWith('posts/') || slug.startsWith('blog/');
-  const postSlug = slug.startsWith('posts/') ? slug.slice(6) : slug.startsWith('blog/') ? slug.slice(5) : '';
+  const postSlug = slug.startsWith('posts/')
+    ? slug.slice(6)
+    : slug.startsWith('blog/')
+      ? slug.slice(5)
+      : '';
 
   const page = slot
     ? snap.pages[slot]
@@ -140,7 +144,14 @@ const resolve = cache(async (path: string[]): Promise<ResolvedRoute> => {
       : pagePath(page.id, page.slug, site);
     const expected = localePath(slot ? route : canonicalPath, locale, defaultLocale);
     if (actual !== expected && !snap.preview) permanentRedirect(expected);
-    return { kind: 'page', page, snap, route: slot ? route : canonicalPath, post: isPostPath, slot };
+    return {
+      kind: 'page',
+      page,
+      snap,
+      route: slot ? route : canonicalPath,
+      post: isPostPath,
+      slot,
+    };
   }
 
   // Fallback to CMS custom content types & taxonomies
@@ -359,7 +370,12 @@ export default async function Page({ params, searchParams }: Props) {
             <div className="mb-8">
               <Button asChild variant="ghost" size="sm" className="px-0 hover:bg-transparent">
                 <Link href={localePath('/blog', snap.locale, defaultLocale)}>
-                  <ArrowLeft size={15} strokeWidth={1.5} className="rtl:rotate-180" aria-hidden="true" />
+                  <ArrowLeft
+                    size={15}
+                    strokeWidth={1.5}
+                    className="rtl:rotate-180"
+                    aria-hidden="true"
+                  />
                   {t.backToBlog}
                 </Link>
               </Button>

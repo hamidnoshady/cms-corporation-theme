@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -39,9 +33,7 @@ export function GsapProvider({
   children,
 }: GsapConfig & { children: ReactNode }) {
   return (
-    <GsapContext.Provider value={{ enabled, introAnimation }}>
-      {children}
-    </GsapContext.Provider>
+    <GsapContext.Provider value={{ enabled, introAnimation }}>{children}</GsapContext.Provider>
   );
 }
 
@@ -54,13 +46,7 @@ export function useGsapConfig() {
  * Animates only compositor properties (transform, opacity) and respects
  * prefers-reduced-motion as well as CMS themeRuntime.settings.enableAnimations.
  */
-export function GsapHero({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function GsapHero({ children, className }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLElement>(null);
   const { enabled, introAnimation } = useGsapConfig();
 
@@ -87,7 +73,11 @@ export function GsapHero({
         );
       }
       if (title) {
-        tl.from(title, { y: 20, opacity: 0, duration: 0.48, clearProps: 'transform,opacity' }, 0.08);
+        tl.from(
+          title,
+          { y: 20, opacity: 0, duration: 0.48, clearProps: 'transform,opacity' },
+          0.08,
+        );
       }
       if (actions) {
         tl.from(

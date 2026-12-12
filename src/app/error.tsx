@@ -14,7 +14,12 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
     <section className="page-shell py-24" role="alert">
       <Card className="mx-auto max-w-xl">
         <CardHeader className="gap-3">
-          <AlertCircle size={28} strokeWidth={1.5} className="text-[var(--danger)]" aria-hidden="true" />
+          <AlertCircle
+            size={28}
+            strokeWidth={1.5}
+            className="text-[var(--danger)]"
+            aria-hidden="true"
+          />
           <CardTitle className="t-display-2">{t.error}</CardTitle>
           <CardDescription className="t-lead">{t.errorBody}</CardDescription>
         </CardHeader>

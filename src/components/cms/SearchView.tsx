@@ -8,13 +8,7 @@ import { localePath } from '@/lib/cms/urls';
 import { GsapSection } from '@/components/motion/GsapMotion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export function SearchView({
@@ -108,7 +102,12 @@ export function SearchView({
                       )}
                     </CardHeader>
                     <CardFooter>
-                      <Button asChild variant="ghost" size="sm" className="px-0 hover:bg-transparent">
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="px-0 hover:bg-transparent"
+                      >
                         <Link href={doc.href}>
                           {t.readMore}
                           <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />

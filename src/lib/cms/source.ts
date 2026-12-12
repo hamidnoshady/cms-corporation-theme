@@ -140,7 +140,9 @@ async function hydrateBlock(
                     locale,
                     fallbackLocale: 'false',
                     ...(preview ? { draft: true } : published),
-                    ...(categoryIds.length ? { 'where[categories][in]': categoryIds.join(',') } : {}),
+                    ...(categoryIds.length
+                      ? { 'where[categories][in]': categoryIds.join(',') }
+                      : {}),
                     depth: 1,
                     limit: Math.max(1, Math.min(24, block.limit ?? 6)),
                     sort: '-publishedAt',
@@ -452,9 +454,7 @@ export async function getApprovedComments(
       snap.preview,
     ),
   );
-  return (res?.docs ?? []).filter(
-    (c) => c.status === 'approved' && belongsToSite(c, snap.site),
-  );
+  return (res?.docs ?? []).filter((c) => c.status === 'approved' && belongsToSite(c, snap.site));
 }
 
 export async function searchContent(query: string, snap: Snapshot): Promise<PageDoc[]> {
@@ -523,7 +523,10 @@ export async function resolveRedirect(
   return matchRedirect(pathname, search, rules, snap.site, snap.locale);
 }
 
-export function findContentTypeByArchive(archiveSlug: string, snap: Snapshot): ContentTypeDef | null {
+export function findContentTypeByArchive(
+  archiveSlug: string,
+  snap: Snapshot,
+): ContentTypeDef | null {
   return (
     snap.contentTypes.find(
       (ct) => (ct.archiveSlug || ct.key) === archiveSlug || ct.key === archiveSlug,

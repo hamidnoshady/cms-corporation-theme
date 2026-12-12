@@ -28,9 +28,7 @@ export async function PublishedPricing({ snap }: { snap: Snapshot }) {
         <Card data-gsap-item className="bg-[var(--background-soft)] p-2 md:p-6">
           <CardHeader>
             <CardTitle className="t-h2">{t.pricingUnavailable}</CardTitle>
-            <CardDescription className="t-body mt-2 max-w-2xl">
-              {t.pricingNote}
-            </CardDescription>
+            <CardDescription className="t-body mt-2 max-w-2xl">{t.pricingNote}</CardDescription>
           </CardHeader>
           <CardFooter>
             <Button asChild size="lg">

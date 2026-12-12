@@ -71,20 +71,10 @@ export function Hero({
               {hero.links.slice(0, 2).map(({ link }, i) => {
                 const href = linkHref(link, site, locale);
                 return href && link.label ? (
-                  <Button
-                    key={i}
-                    asChild
-                    size="lg"
-                    variant={i === 0 ? 'default' : 'outline'}
-                  >
-                    <Link
-                      href={href}
-                      data-analytics-event={actionEvent(href, site, locale)}
-                    >
+                  <Button key={i} asChild size="lg" variant={i === 0 ? 'default' : 'outline'}>
+                    <Link href={href} data-analytics-event={actionEvent(href, site, locale)}>
                       {link.label}
-                      {i === 0 && (
-                        <ArrowUpRight size={18} strokeWidth={1.5} aria-hidden="true" />
-                      )}
+                      {i === 0 && <ArrowUpRight size={18} strokeWidth={1.5} aria-hidden="true" />}
                     </Link>
                   </Button>
                 ) : null;
@@ -93,11 +83,7 @@ export function Hero({
           )}
         </div>
         {showMedia && (
-          <figure
-            id="product"
-            data-gsap="hero-media"
-            className="product-figure scroll-mt-24"
-          >
+          <figure id="product" data-gsap="hero-media" className="product-figure scroll-mt-24">
             <div className="product-frame">
               <MediaFigure media={media} priority />
             </div>

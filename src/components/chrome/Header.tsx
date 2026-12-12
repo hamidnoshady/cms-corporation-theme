@@ -407,9 +407,7 @@ export function Header({
                           href={altLocaleHref}
                           hrefLang={altLocale}
                           lang={altLocale}
-                          aria-label={
-                            locale === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'
-                          }
+                          aria-label={locale === 'fa' ? 'Switch to English' : 'تغییر زبان به فارسی'}
                           onClick={() => setSheetOpen(false)}
                           className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 text-sm font-medium text-[var(--muted)] transition-colors hover:bg-[var(--background-soft-2)] hover:text-[var(--foreground)]"
                         >

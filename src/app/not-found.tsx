@@ -13,7 +13,12 @@ export default async function NotFound() {
     <section className="page-shell py-24">
       <Card className="mx-auto max-w-xl">
         <CardHeader className="gap-3">
-          <FileQuestion size={28} strokeWidth={1.5} className="text-[var(--muted)]" aria-hidden="true" />
+          <FileQuestion
+            size={28}
+            strokeWidth={1.5}
+            className="text-[var(--muted)]"
+            aria-hidden="true"
+          />
           <CardTitle className="t-display-2">{t.unavailable}</CardTitle>
           <CardDescription className="t-lead">{t.unavailableBody}</CardDescription>
         </CardHeader>

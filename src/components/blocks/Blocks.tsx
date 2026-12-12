@@ -3,14 +3,7 @@ import { ArrowUpRight, Check, Info, Mail, MapPin, Phone, Clock } from 'lucide-re
 import { formatDate, formatNumber, toLocaleDigits } from '@eshobe/site-runtime';
 import type { Block, FormDoc, Media, PageDoc, Snapshot } from '@/lib/cms/types';
 import { getDict } from '@/lib/i18n/dict';
-import {
-  actionEvent,
-  linkHref,
-  localePath,
-  mediaSrc,
-  safeHref,
-  settingBool,
-} from '@/lib/cms/urls';
+import { actionEvent, linkHref, localePath, mediaSrc, safeHref, settingBool } from '@/lib/cms/urls';
 import { cmsFormConfigured, leadConfigured } from '@/lib/integrations/leads';
 import { cmsFormFields, leadFields } from '@/lib/integrations/form-schema';
 import { plainText, RichText } from './RichText';
@@ -186,16 +179,8 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
                 const href = linkHref(link, site, locale);
                 return (
                   href && (
-                    <Button
-                      key={i}
-                      asChild
-                      size="lg"
-                      variant={i ? 'secondary' : 'default'}
-                    >
-                      <Link
-                        href={href}
-                        data-analytics-event={actionEvent(href, site, locale)}
-                      >
+                    <Button key={i} asChild size="lg" variant={i ? 'secondary' : 'default'}>
+                      <Link href={href} data-analytics-event={actionEvent(href, site, locale)}>
                         {link.label}
                         <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
                       </Link>
@@ -232,7 +217,9 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
             .map((item, i) => (
               <Card key={i} data-gsap-item>
                 <CardContent className="p-6 md:p-7">
-                  <blockquote className="t-body text-[var(--foreground)]">“{item.quote}”</blockquote>
+                  <blockquote className="t-body text-[var(--foreground)]">
+                    “{item.quote}”
+                  </blockquote>
                   <figcaption className="mt-6 flex items-center gap-3">
                     {typeof item.avatar === 'object' && mediaSrc(item.avatar) && (
                       <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[var(--border)]">
@@ -240,8 +227,12 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
                       </span>
                     )}
                     <span>
-                      <span className="block font-medium text-[var(--foreground)]">{item.author}</span>
-                      {item.role && <span className="t-body-sm text-[var(--muted)]">{item.role}</span>}
+                      <span className="block font-medium text-[var(--foreground)]">
+                        {item.author}
+                      </span>
+                      {item.role && (
+                        <span className="t-body-sm text-[var(--muted)]">{item.role}</span>
+                      )}
                     </span>
                   </figcaption>
                 </CardContent>
@@ -369,7 +360,12 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
             <address className="not-italic t-body space-y-4">
               {block.address && (
                 <p className="flex items-start gap-3 whitespace-pre-line">
-                  <MapPin size={18} strokeWidth={1.5} className="mt-1 shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                  <MapPin
+                    size={18}
+                    strokeWidth={1.5}
+                    className="mt-1 shrink-0 text-[var(--muted)]"
+                    aria-hidden="true"
+                  />
                   <span>{block.address}</span>
                 </p>
               )}
@@ -384,7 +380,12 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
                       href={href}
                       dir="ltr"
                     >
-                      <Phone size={18} strokeWidth={1.5} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                      <Phone
+                        size={18}
+                        strokeWidth={1.5}
+                        className="shrink-0 text-[var(--muted)]"
+                        aria-hidden="true"
+                      />
                       {toLocaleDigits(value!, locale)}
                     </a>
                   )
@@ -397,14 +398,24 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
                     className="inline-flex min-h-11 items-center gap-3 underline underline-offset-4 hover:text-[var(--accent)]"
                     dir="ltr"
                   >
-                    <Mail size={18} strokeWidth={1.5} className="shrink-0 text-[var(--muted)]" aria-hidden="true" />
+                    <Mail
+                      size={18}
+                      strokeWidth={1.5}
+                      className="shrink-0 text-[var(--muted)]"
+                      aria-hidden="true"
+                    />
                     {block.email}
                   </a>
                 </div>
               )}
               {block.hours && (
                 <p className="flex items-start gap-3 text-[var(--muted)] t-body-sm">
-                  <Clock size={18} strokeWidth={1.5} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <Clock
+                    size={18}
+                    strokeWidth={1.5}
+                    className="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>{block.hours}</span>
                 </p>
               )}
@@ -459,15 +470,16 @@ function Content({ block, snap }: { block: Block; snap: Snapshot }) {
                 >
                   {typeof doc.meta?.image === 'object' && mediaSrc(doc.meta.image) && (
                     <div className="border-b border-[var(--border)] bg-[var(--background-soft)]">
-                      <MediaFigure media={doc.meta.image as Media} aspect="16/9" preferredSize="medium" />
+                      <MediaFigure
+                        media={doc.meta.image as Media}
+                        aspect="16/9"
+                        preferredSize="medium"
+                      />
                     </div>
                   )}
                   <CardHeader className="flex-1">
                     {doc.publishedAt && Number.isFinite(Date.parse(doc.publishedAt)) && (
-                      <time
-                        className="t-caption text-[var(--muted)]"
-                        dateTime={doc.publishedAt}
-                      >
+                      <time className="t-caption text-[var(--muted)]" dateTime={doc.publishedAt}>
                         {formatDate(doc.publishedAt, locale)}
                       </time>
                     )}

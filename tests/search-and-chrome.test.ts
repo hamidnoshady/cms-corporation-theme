@@ -16,9 +16,11 @@ test('normalizeSearchText normalizes Arabic/Persian glyphs and Latin case', () =
 
 test('site search indexes pages, posts, and custom entries and ranks title matches first', () => {
   const snapEn = demoSnapshot('en');
-  const indexEn = buildSearchIndex(snapEn, [], [
-    { contentType: snapEn.contentTypes[0], entries: demoContentEntries('en') },
-  ]);
+  const indexEn = buildSearchIndex(
+    snapEn,
+    [],
+    [{ contentType: snapEn.contentTypes[0], entries: demoContentEntries('en') }],
+  );
 
   assert.ok(indexEn.length >= 9, 'expected pages + posts + custom guide entries');
 
@@ -36,9 +38,11 @@ test('site search indexes pages, posts, and custom entries and ranks title match
 
   // Persian normalization test (Arabic kaf/yeh matches Persian title)
   const snapFa = demoSnapshot('fa');
-  const indexFa = buildSearchIndex(snapFa, [], [
-    { contentType: snapFa.contentTypes[0], entries: demoContentEntries('fa') },
-  ]);
+  const indexFa = buildSearchIndex(
+    snapFa,
+    [],
+    [{ contentType: snapFa.contentTypes[0], entries: demoContentEntries('fa') }],
+  );
   const faHits = filterSearchItems(indexFa, 'چاپگر');
   assert.ok(faHits.length >= 1);
 

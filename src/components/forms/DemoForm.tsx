@@ -154,9 +154,7 @@ export function DemoForm({
           formId,
           challenge,
           website: fd.get('website'),
-          ...(mode === 'bizamiz'
-            ? { attribution: readAttribution(), analyticsConsent }
-            : {}),
+          ...(mode === 'bizamiz' ? { attribution: readAttribution(), analyticsConsent } : {}),
         }),
         signal: AbortSignal.timeout(15_000),
       });
@@ -293,7 +291,8 @@ export function DemoForm({
               const id = `${uid}-${name}`;
               const error = errors[name];
               const type = field.blockType;
-              const defaultText = typeof field.defaultValue === 'string' ? field.defaultValue : undefined;
+              const defaultText =
+                typeof field.defaultValue === 'string' ? field.defaultValue : undefined;
 
               return (
                 <div

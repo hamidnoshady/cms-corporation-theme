@@ -10,13 +10,7 @@ import { localePath, mediaSrc } from '@/lib/cms/urls';
 import { MediaFigure } from '@/components/blocks/MediaFigure';
 import { GsapSection } from '@/components/motion/GsapMotion';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 

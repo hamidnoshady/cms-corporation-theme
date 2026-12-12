@@ -62,11 +62,16 @@ function formatFieldValue(
   locale: Locale,
 ): string | null {
   if (value === null || value === undefined || value === '') return null;
-  if (field.fieldType === 'boolean') return value ? (locale === 'fa' ? 'بله' : 'Yes') : (locale === 'fa' ? 'خیر' : 'No');
+  if (field.fieldType === 'boolean')
+    return value ? (locale === 'fa' ? 'بله' : 'Yes') : locale === 'fa' ? 'خیر' : 'No';
   if (field.fieldType === 'number' && typeof value === 'number' && Number.isFinite(value)) {
     return formatNumber(value, locale);
   }
-  if (field.fieldType === 'date' && typeof value === 'string' && Number.isFinite(Date.parse(value))) {
+  if (
+    field.fieldType === 'date' &&
+    typeof value === 'string' &&
+    Number.isFinite(Date.parse(value))
+  ) {
     return formatDate(value, locale);
   }
   if (Array.isArray(value)) {
@@ -117,7 +122,11 @@ export function CustomContentArchive({
                 >
                   {typeof entry.heroImage === 'object' && mediaSrc(entry.heroImage) && (
                     <div className="border-b border-[var(--border)] bg-[var(--background-soft)]">
-                      <MediaFigure media={entry.heroImage as Media} aspect="16/9" preferredSize="medium" />
+                      <MediaFigure
+                        media={entry.heroImage as Media}
+                        aspect="16/9"
+                        preferredSize="medium"
+                      />
                     </div>
                   )}
                   <CardHeader className="flex-1">
@@ -134,7 +143,9 @@ export function CustomContentArchive({
                         {entry.title}
                       </Link>
                     </CardTitle>
-                    {entry.excerpt && <CardDescription className="mt-2">{entry.excerpt}</CardDescription>}
+                    {entry.excerpt && (
+                      <CardDescription className="mt-2">{entry.excerpt}</CardDescription>
+                    )}
                   </CardHeader>
                   <CardFooter>
                     <Button asChild variant="ghost" size="sm" className="px-0 hover:bg-transparent">
@@ -217,7 +228,11 @@ export function CustomContentEntryView({
         return {
           key: `post-${rel.targetPost.id}`,
           title: rel.targetPost.title || rel.targetPost.slug,
-          href: localePath(`/posts/${encodeURIComponent(rel.targetPost.slug)}`, locale, defaultLocale),
+          href: localePath(
+            `/posts/${encodeURIComponent(rel.targetPost.slug)}`,
+            locale,
+            defaultLocale,
+          ),
         };
       }
       if (rel.targetPage && typeof rel.targetPage === 'object' && rel.targetPage.slug) {
@@ -249,7 +264,12 @@ export function CustomContentEntryView({
           <div className="mb-8" data-gsap="section-heading">
             <Button asChild variant="ghost" size="sm" className="mb-4 px-0 hover:bg-transparent">
               <Link href={archiveHref}>
-                <ArrowLeft size={15} strokeWidth={1.5} className="rtl:rotate-180" aria-hidden="true" />
+                <ArrowLeft
+                  size={15}
+                  strokeWidth={1.5}
+                  className="rtl:rotate-180"
+                  aria-hidden="true"
+                />
                 {archiveTitle}
               </Link>
             </Button>
@@ -324,13 +344,19 @@ export function CustomContentEntryView({
             </div>
           ) : entry.preservedHtml ? (
             <div className="max-w-3xl" data-gsap-item>
-              <p className="t-body whitespace-pre-line">{stripHtmlToPlainText(entry.preservedHtml)}</p>
+              <p className="t-body whitespace-pre-line">
+                {stripHtmlToPlainText(entry.preservedHtml)}
+              </p>
             </div>
           ) : null}
 
           {entry.gallery && entry.gallery.length > 0 && (
             <div className="mt-10">
-              <GalleryGrid images={entry.gallery} columnsClass="sm:grid-cols-2 lg:grid-cols-3" locale={locale} />
+              <GalleryGrid
+                images={entry.gallery}
+                columnsClass="sm:grid-cols-2 lg:grid-cols-3"
+                locale={locale}
+              />
             </div>
           )}
 
@@ -340,10 +366,16 @@ export function CustomContentEntryView({
               <h2 className="t-h2 mb-5">{t.relatedContent}</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 {related.map((item) => (
-                  <Card key={item.key} className="transition-colors hover:border-[var(--border-strong)]">
+                  <Card
+                    key={item.key}
+                    className="transition-colors hover:border-[var(--border-strong)]"
+                  >
                     <CardHeader className="py-4">
                       <CardTitle className="t-h3 text-base">
-                        <Link href={item.href} className="inline-flex items-center gap-2 hover:underline">
+                        <Link
+                          href={item.href}
+                          className="inline-flex items-center gap-2 hover:underline"
+                        >
                           {item.title}
                           <ArrowUpRight size={15} strokeWidth={1.5} aria-hidden="true" />
                         </Link>

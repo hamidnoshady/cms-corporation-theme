@@ -151,7 +151,10 @@ test('redirects helper normalizes paths, skips self-redirects, and preserves que
       from: '/legacy-post',
       to: {
         type: 'reference',
-        reference: { relationTo: 'posts', value: { id: 'p1', slug: 'shift-closing', _status: 'published' } },
+        reference: {
+          relationTo: 'posts',
+          value: { id: 'p1', slug: 'shift-closing', _status: 'published' },
+        },
       },
     },
   ];
@@ -229,7 +232,10 @@ test('cmsFormFields & validateCmsFormFields support generic Eshobe business show
       { blockType: 'textarea', name: 'message', label: 'پیام', required: true },
       { blockType: 'text', name: 'site', label: 'Evil tenant override' },
       { blockType: 'payment', name: 'amount', label: 'Unsupported' },
-      { blockType: 'message', message: { root: { type: 'root', children: [{ type: 'text', text: 'Note' }] } } },
+      {
+        blockType: 'message',
+        message: { root: { type: 'root', children: [{ type: 'text', text: 'Note' }] } },
+      },
     ],
   };
 

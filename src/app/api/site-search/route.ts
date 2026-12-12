@@ -1,15 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getContentEntries,
-  isSiteSuspended,
-  loadSnapshot,
-  searchContent,
-} from '@/lib/cms/source';
-import {
-  buildQuickSuggestions,
-  buildSearchIndex,
-  filterSearchItems,
-} from '@/lib/cms/search';
+import { getContentEntries, isSiteSuspended, loadSnapshot, searchContent } from '@/lib/cms/source';
+import { buildQuickSuggestions, buildSearchIndex, filterSearchItems } from '@/lib/cms/search';
 import { isLocale } from '@/lib/cms/urls';
 import { privateHeaders } from '@/lib/security/http';
 

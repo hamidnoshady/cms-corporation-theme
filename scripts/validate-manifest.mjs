@@ -163,7 +163,9 @@ export function validateManifest(manifest) {
         continue;
       }
       if (PLATFORM_ENV_KEYS.has(entry.key)) {
-        errors.push(`env key ${entry.key} is platform-owned and must not be declared as tenant env`);
+        errors.push(
+          `env key ${entry.key} is platform-owned and must not be declared as tenant env`,
+        );
       }
       if (envKeys.has(entry.key)) {
         errors.push(`duplicate env key: ${entry.key}`);
@@ -192,7 +194,9 @@ export function validateManifest(manifest) {
       for (const bp of ['desktop', 'tablet', 'mobile']) {
         const val = setting.default?.[bp];
         if (typeof val !== 'number' || val < setting.min || val > setting.max) {
-          errors.push(`settings.${key}.default.${bp} must be within [${setting.min}, ${setting.max}]`);
+          errors.push(
+            `settings.${key}.default.${bp} must be within [${setting.min}, ${setting.max}]`,
+          );
         }
       }
     }

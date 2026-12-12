@@ -52,7 +52,11 @@ export default function GlobalError({
           تلاش دوباره / Retry
         </button>
         {reference && (
-          <p lang="en" dir="ltr" style={{ fontSize: '0.875rem', color: '#888', marginTop: '1.5rem' }}>
+          <p
+            lang="en"
+            dir="ltr"
+            style={{ fontSize: '0.875rem', color: '#888', marginTop: '1.5rem' }}
+          >
             Reference: <code>{reference}</code>
           </p>
         )}

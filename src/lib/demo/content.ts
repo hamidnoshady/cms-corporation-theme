@@ -184,7 +184,10 @@ export function demoSnapshot(locale: Locale): Snapshot {
       id: 'sample-cat-workflow',
       title: tx('جریان کار صندوق', 'POS Workflows'),
       slug: 'pos-workflows',
-      description: tx('راهنماهای عملی برای سفارش‌گیری و شیفت', 'Practical guides for orders and shifts'),
+      description: tx(
+        'راهنماهای عملی برای سفارش‌گیری و شیفت',
+        'Practical guides for orders and shifts',
+      ),
     },
     {
       id: 'sample-cat-setup',
@@ -236,13 +239,19 @@ export function demoSnapshot(locale: Locale): Snapshot {
     {
       id: 'sample-post-hardware',
       slug: 'checking-printers-before-launch',
-      title: tx('بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق', 'Testing printers and network before launch'),
+      title: tx(
+        'بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق',
+        'Testing printers and network before launch',
+      ),
       _status: 'published',
       publishedAt: '2026-10-08T12:00:00.000Z',
       updatedAt: '2026-10-08T12:00:00.000Z',
       categories: [categories[1]],
       meta: {
-        title: tx('بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق', 'Testing printers and network before launch'),
+        title: tx(
+          'بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق',
+          'Testing printers and network before launch',
+        ),
         description: tx(
           'چرا آزمون عملی چاپگر فیش‌زن و اتصال اینترنت پیش از شروع رسمی اهمیت دارد (محتوای نمونه).',
           'Why practical testing of receipt printers and connectivity before going live saves time on opening day (sample post).',
@@ -252,7 +261,10 @@ export function demoSnapshot(locale: Locale): Snapshot {
       hero: {
         type: 'lowImpact',
         richText: rich(
-          tx('بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق', 'Testing printers and network before launch'),
+          tx(
+            'بررسی چاپگر و شبکه پیش از راه‌اندازی صندوق',
+            'Testing printers and network before launch',
+          ),
           tx(
             'محتوای نمونهٔ وبلاگ برای نمایش فیلتر دسته‌بندی و جستجو در CMS.',
             'Sample article demonstrating CMS category filtering and search indexing.',
@@ -496,7 +508,10 @@ export function demoSnapshot(locale: Locale): Snapshot {
             {
               size: 'twoThirds',
               richText: rich(
-                tx('طراحی‌شده برای آرامش در شلوغ‌ترین ساعت‌ها.', 'Built for calm during peak hours.'),
+                tx(
+                  'طراحی‌شده برای آرامش در شلوغ‌ترین ساعت‌ها.',
+                  'Built for calm during peak hours.',
+                ),
                 tx(
                   'محتوای این صفحه از طریق CMS قابل ویرایش و اتصال به اسلات about است تا کسب‌وکارها داستان، تیم و ارزش‌های خود را منتشر کنند.',
                   'This page binds to the optional about slot in Eshobe CMS so organizations can publish their story, team, and principles.',

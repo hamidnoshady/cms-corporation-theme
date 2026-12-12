@@ -29,7 +29,10 @@ for (const path of [
   if (path === '/api/site') {
     const site = JSON.parse(text);
     assert.equal(site.contractVersion, 1, '/api/site: contractVersion must be 1');
-    assert.ok(typeof site.status === 'string' && site.status.length > 0, '/api/site: missing status');
+    assert.ok(
+      typeof site.status === 'string' && site.status.length > 0,
+      '/api/site: missing status',
+    );
     assert.ok(Array.isArray(site.blocks), '/api/site: missing blocks');
   }
   if (path === '/') {
