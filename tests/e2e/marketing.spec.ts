@@ -19,7 +19,7 @@ for (const locale of ['fa', 'en'] as const)
         await expect(page.locator('html')).toHaveAttribute('dir', locale === 'fa' ? 'rtl' : 'ltr');
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         await expect(page.locator('h1')).toHaveCount(1);
-        await expect(page.locator('.hero-copy .btn-primary')).toHaveCSS(
+        await expect(page.locator('.hero-copy a').first()).toHaveCSS(
           'color',
           theme === 'dark' ? 'rgb(10, 10, 10)' : 'rgb(255, 255, 255)',
         );
@@ -64,7 +64,9 @@ test('mobile dialog traps focus, Escape restores focus, language and theme persi
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null)).toBe(true);
+  expect(
+    await page.evaluate(() => document.activeElement?.closest('[role="dialog"]') !== null),
+  ).toBe(true);
   await dialog.getByRole('button', { name: 'Switch to light mode' }).click();
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
@@ -77,10 +79,12 @@ test('mobile dialog traps focus, Escape restores focus, language and theme persi
 });
 test('FAQ works with keyboard and unconfigured form cannot fake delivery', async ({ page }) => {
   await page.goto('/en');
-  const summary = page.locator('summary').first();
-  await summary.focus();
+  const faq = page.getByRole('button', { name: 'What happens in the demo?' });
+  await faq.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('details').first()).toHaveAttribute('open', '');
+  await expect(faq).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Enter');
+  await expect(faq).toHaveAttribute('aria-expanded', 'false');
   await page.goto('/en/demo');
   await expect(page.getByRole('status')).toContainText('Submissions are not enabled');
   await expect(page.getByRole('button', { name: 'Request a demo', exact: true })).toBeDisabled();
@@ -99,8 +103,10 @@ test('SEO uses locale canonicals and unknown routes are not duplicate homepages'
     'http://127.0.0.1:3200/pricing',
   );
   expect((await request.get('/fa/pricing', { maxRedirects: 0 })).status()).toBe(308);
-  await page.goto('/de');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('منتشر نشده');
+  const missing = await page.goto('/de');
+  expect(missing?.status()).toBe(404);
+  await expect(page.locator('body')).toContainText('منتشر نشده');
+  await expect(page.locator('h1')).toHaveCount(0);
   expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /');
   expect(await (await request.get('/sitemap.xml')).text()).toContain('/en/features');
 });
@@ -137,8 +143,9 @@ test('production performance smoke: bounded JS/image payload and layout shift', 
   });
   await page.goto('/en', { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
-  await page.locator('summary').first().click();
-  await expect(page.locator('details').first()).toHaveAttribute('open', '');
+  const faq = page.getByRole('button', { name: 'What happens in the demo?' });
+  await faq.click();
+  await expect(faq).toHaveAttribute('aria-expanded', 'true');
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
