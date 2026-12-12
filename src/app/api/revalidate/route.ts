@@ -1,4 +1,4 @@
-import { revalidateTag } from 'next/cache';
+﻿import { revalidateTag } from 'next/cache';
 import { cmsTag, invalidateCmsCache } from '@/lib/cms/client';
 import { readBody, HttpError, jsonError, privateHeaders } from '@/lib/security/http';
 import { verify } from '@/lib/security/signatures';
@@ -18,7 +18,9 @@ export async function POST(request: Request) {
     if (process.env.ESHOBE_SITE_ID && siteId !== process.env.ESHOBE_SITE_ID)
       return Response.json({ ok: true, purged: false }, { headers: privateHeaders });
     invalidateCmsCache();
-    revalidateTag(cmsTag(), 'max');
+    // 'default' is the cache life the CMS reads are stored under (`next.revalidate`),
+    // so the purge has to name it; 'max' left the published copy in place.
+    revalidateTag(cmsTag(), 'default');
     return Response.json({ ok: true, purged: true }, { headers: privateHeaders });
   } catch (err) {
     return jsonError('invalid_payload', err instanceof HttpError ? err.status : 400);

@@ -62,8 +62,12 @@ export function cmsConfigIssue(): string | null {
 }
 
 export function invalidateCmsCache() {
-  descriptorCache.invalidate();
-  contentCache.invalidate();
+  // A purge is the CMS telling us its content changed. Serving the previous
+  // entry once more (invalidate) or waiting out the 30s window would show a
+  // published edit, and a stale descriptor keeps the old theme bindings, so
+  // drop both and refetch immediately.
+  descriptorCache.clear();
+  contentCache.clear();
   datasetRevisions.delete(cmsTag());
 }
 
